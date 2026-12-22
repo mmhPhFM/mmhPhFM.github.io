@@ -16748,6 +16748,327 @@ function asFail(msg, auto) {
   if (AS.on && ED && ED.dirty) { clearTimeout(AS.t); AS.t = setTimeout(asRun, Math.min(60000, 5000 * AS.fail)); }
 }
 
+var MSE = null;
+var MSE_CSS = ".mse{position:fixed;inset:0;z-index:2147483000;background:#efeae0;display:flex;flex-direction:column;color:#262626;font-size:14px}" +
+  ".mse *{box-sizing:border-box}" +
+  ".mse-hd{display:flex;align-items:center;gap:8px;padding:10px 14px;background:#1f3b36;color:#fff;flex-wrap:wrap}" +
+  ".mse-hd b{font-size:16px}.mse-hd .st{font-size:12px;opacity:.85}.mse-hd .sp{flex:1}" +
+  ".mse-hd button{border:0;border-radius:8px;padding:7px 12px;font-size:14px;cursor:pointer;background:#ffffff22;color:#fff}" +
+  ".mse-hd button.pri{background:#f2c94c;color:#262626;font-weight:700}.mse-hd button:disabled{opacity:.5}" +
+  ".mse-bd{flex:1;display:grid;grid-template-columns:360px 1fr;min-height:0}" +
+  ".mse-as{background:#fff;border-right:1px solid #e2dccf;overflow:auto;min-height:0}" +
+  ".mse-tabs{display:flex;position:sticky;top:0;background:#fff;z-index:2;border-bottom:1px solid #e2dccf}" +
+  ".mse-tabs button{flex:1;border:0;background:none;padding:11px 0;font-size:15px;cursor:pointer;color:#6b6458;border-bottom:3px solid transparent}" +
+  ".mse-tabs button.on{color:#262626;font-weight:700;border-bottom-color:#f2c94c}" +
+  ".mse-g{padding:10px 14px;border-bottom:1px solid #e2dccf;display:grid;gap:10px}" +
+  ".mse-g h4{margin:0;font-size:14px}" +
+  ".mse-r{display:grid;gap:3px}.mse-r label{font-size:12px;color:#6b6458;display:flex;justify-content:space-between}.mse-r label b{color:#262626}" +
+  ".mse-r input[type=range]{width:100%}" +
+  ".mse-c{display:flex;align-items:center;gap:8px}.mse-c input[type=color]{width:40px;height:28px;padding:0;border:1px solid #e2dccf;border-radius:6px;background:none}" +
+  ".mse-c input[type=text]{width:64px;padding:4px 6px;border:1px solid #e2dccf;border-radius:6px;font-size:16px}" +
+  ".mse-pb{display:grid;grid-template-columns:1fr 120px;gap:6px;align-items:center;font-size:13px}" +
+  ".mse select{padding:3px 4px;border:1px solid #e2dccf;border-radius:6px;font-size:13px;background:#fff}" +
+  ".mse-sel{display:grid;gap:6px;padding:10px 14px;border-bottom:1px solid #e2dccf}" +
+  ".mse-note{font-size:12px;color:#6b6458;line-height:1.5}" +
+  ".mse-card{margin:8px 10px;border:1px solid #e2dccf;border-radius:8px;background:#fff}" +
+  ".mse-card.hid{opacity:.5}.mse-card.drag{outline:2px dashed #f2c94c}" +
+  ".mse-ch{display:flex;align-items:center;gap:5px;padding:5px 8px;background:#faf7f0;border-bottom:1px solid #e2dccf;border-radius:8px 8px 0 0;font-size:12px}" +
+  ".mse-ch .hd{cursor:grab;font-size:16px;color:#9a9080}.mse-ch .ty{font-weight:700}.mse-ch .sp{flex:1}" +
+  ".mse-ch .ed{background:#fff3c4;padding:0 5px;border-radius:4px}" +
+  ".mse-ch button{border:1px solid #e2dccf;background:#fff;border-radius:5px;padding:1px 6px;cursor:pointer;font-size:12px}" +
+  ".mse-cb{padding:8px;display:grid;gap:6px}" +
+  ".mse-cb textarea{width:100%;font:inherit;font-size:14px;border:1px solid #e2dccf;border-radius:6px;padding:6px;resize:vertical;min-height:34px}" +
+  ".mse-cb .raw{font-size:12px;color:#6b6458;max-height:90px;overflow:hidden}" +
+  ".mse-op{display:flex;flex-wrap:wrap;gap:8px;font-size:12px;color:#6b6458;align-items:center}.mse-op input[type=range]{width:100px}" +
+  ".mse-add{padding:6px 10px 16px;display:flex;gap:6px;flex-wrap:wrap}" +
+  ".mse-add button{border:1px dashed #bfb6a3;background:#fff;border-radius:6px;padding:4px 8px;font-size:12px;cursor:pointer}" +
+  ".mse-pv{overflow:auto;padding:14px;min-height:0}" +
+  ".mse-pvh{display:flex;gap:8px;align-items:center;margin-bottom:8px;font-size:13px;color:#6b6458;flex-wrap:wrap}" +
+  ".mse-bk{background:#fff;border:1px solid #e2dccf;border-radius:10px;overflow:hidden}" +
+  ".mse-nav{display:flex;justify-content:space-between;align-items:center;padding:7px 12px;color:#fff;font-weight:700;font-size:13px;gap:8px;flex-wrap:wrap}" +
+  ".mse-nav .cur{color:#262626;padding:0 6px}.mse-nav .dim{color:#ccc;font-weight:400}.mse-nav a{color:#fff;cursor:pointer;text-decoration:underline}" +
+  ".mse-sp{display:flex;align-items:stretch}" +
+  ".mse-sd{display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none}.mse-sd:hover{background:#0000000a}" +
+  ".mse-pg{padding:8px 14px;font-size:15px;line-height:1.7;min-width:0;overflow-wrap:anywhere}" +
+  ".mse-pg p{margin:0 0 8px}.mse-pg h1{text-align:center;margin:6px 0}.mse-pg h2{margin:12px 0 4px}.mse-pg hr{border:0;border-top:1px solid #bbb;margin:0 0 8px}" +
+  ".mse-pg table{border-collapse:collapse;max-width:100%}.mse-pg td,.mse-pg th{border:1px solid #999;padding:3px 6px;vertical-align:top}" +
+  ".mse-pg img{max-width:100%;display:block}.mse-pg a{pointer-events:none;color:#1f6feb}" +
+  ".mse-pg .noimg{height:90px;display:flex;align-items:center;justify-content:center;color:#8a8273;background:repeating-linear-gradient(45deg,#e8e4da,#e8e4da 10px,#f3f0e9 10px,#f3f0e9 20px)}" +
+  ".mse-pg .emb{border:1px dashed #999;padding:20px;text-align:center;color:#6b6458}" +
+  "@media (max-width:860px){.mse-bd{grid-template-columns:1fr;overflow:auto}.mse-as{max-height:none}.mse-pv{overflow:visible}}";
+var MSE_COL = [["", "預設"], ["#c0392b", "紅"], ["#1f6feb", "藍"], ["#2e7d32", "綠"], ["#d35400", "橘"]];
+var MSE_TY = { head: "子標題", item: "編號項目", p: "文字段落", box: "提示框", quote: "引言", img: "照片", raw: "表格／連結", hr: "分隔線", embed: "PDF 內嵌" };
+
+function mseEsc(s) { return String(s === null || s === undefined ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+function mseTextH(t, lv) {
+  var cpl = Math.max(10, 25 - (lv || 0) * 2), n = 0, s = String(t || "");
+  for (var i = 0; i < s.length; i++) n += s.charCodeAt(i) < 128 ? 0.55 : 1;
+  return Math.max(1, Math.ceil(n / cpl)) * 25.2 + 8;
+}
+function mseAddUnit(k, a) {
+  var t = a && /^(head|item|p)$/.test(a.t) ? a.t : "p", x = String(a && a.x || "");
+  return { k: k, t: t, x: x, rich: mseEsc(x), m: String(a && a.m || ""), lv: 0, hl: 1, h: t === "head" ? 40 : mseTextH(x, t === "item" ? 1 : 0), add: 1 };
+}
+function mseRender(u, o, S) {
+  o = o || {};
+  var ed = typeof o.x === "string" && o.x !== u.x;
+  if (u.t === "raw") return u.html;
+  if (u.t === "hr") return "<hr>";
+  if (u.t === "embed") return '<div class="emb">📄 PDF 內嵌</div>';
+  if (u.t === "img") {
+    var z = Math.max(20, Math.min(100, +o.z || 100)), cap = ed ? o.x : u.x;
+    return '<table style="width:' + z + '%;"><tbody><tr><td style="background-color:' + S.cPh + ';">🖼 照片</td></tr><tr><td>' + (u.src ? '<img src="' + mseEsc(u.src) + '" alt="">' : '<div class="noimg">（圖片還沒轉好）</div>') + "</td></tr></tbody></table>" +
+      (cap ? '<p style="text-align:center;"><span style="color:#9a8b6e;">' + mseEsc(cap) + "</span></p>" : "");
+  }
+  var rich = ed ? mseEsc(o.x) : u.rich;
+  var sty = (o.fs === "s" ? "font-size:14px;" : o.fs === "l" ? "font-size:20px;" : "") + (/^#[0-9a-fA-F]{6}$/.test(String(o.col || "")) ? "color:" + o.col + ";" : "");
+  if (sty) rich = '<span style="' + sty + '">' + rich + "</span>";
+  var lv = u.lv || 0, al = u.al === "c" ? "center" : u.al === "r" ? "right" : "";
+  var pst = (al ? "text-align:" + al + ";" : "") + (lv ? "margin-left:" + lv * 24 + "px;" : "");
+  if (u.t === "head") { var n = Math.min(4, (u.hl || 1) + 2); return "<h" + n + ">" + rich + "</h" + n + ">"; }
+  if (u.t === "item") return '<p style="margin-left:' + (lv * 24 + S.ind) + "px;text-indent:-" + S.ind + 'px;">' + mseEsc(u.m) + "&nbsp; " + rich + "</p>";
+  if (u.t === "box") return "<p" + (pst ? ' style="' + pst + '"' : "") + "><strong>💡 </strong>" + rich + "</p>";
+  if (u.t === "quote") return "<blockquote>" + rich + "</blockquote>";
+  return "<p" + (pst ? ' style="' + pst + '"' : "") + ">" + rich + "</p>";
+}
+function mseOrder(T) {
+  var E = MSE.E, units = T.units, ord = E.ord[T.id], by = {};
+  units.forEach(function (u) { by[u.k] = u; });
+  if (!ord || !ord.length) return units.slice();
+  var used = {}, res = [];
+  ord.forEach(function (k) {
+    if (used[k]) return;
+    if (by[k]) { res.push(by[k]); used[k] = 1; }
+    else if (E.add[k]) { res.push(mseAddUnit(k, E.add[k])); used[k] = 1; }
+  });
+  units.forEach(function (u, i) {
+    if (used[u.k]) return;
+    var at = -1;
+    for (var j = i - 1; j >= 0; j--) { var p = res.indexOf(by[units[j].k]); if (p >= 0) { at = p; break; } }
+    res.splice(at + 1, 0, u); used[u.k] = 1;
+  });
+  return res;
+}
+function mseApply(T) {
+  var E = MSE.E, S = MSE.S, out = [], mg = [];
+  mseOrder(T).forEach(function (u) {
+    var o = E.ov[u.k] || {};
+    if (o.hide) return;
+    var v = { k: u.k, glue: u.glue, keep: u.keep, embed: u.t === "embed", h: u.h, html: mseRender(u, o, S) };
+    if (typeof o.x === "string" && o.x !== u.x && u.t !== "img" && u.t !== "raw") v.h = u.t === "head" ? 40 : mseTextH(o.x, (u.lv || 0) + (u.t === "item" ? 1 : 0));
+    if (u.t === "img" && o.z) v.h = Math.round(u.h * Math.max(20, Math.min(100, +o.z)) / 100);
+    if (o.fs === "l") v.h = Math.round(v.h * 1.25);
+    out.push(v);
+  });
+  out.forEach(function (v) {
+    var p = mg[mg.length - 1];
+    if (v.glue && p && !p.embed && !v.embed && p.h < 480) { p.html += v.html; p.h += v.h; return; }
+    mg.push(v);
+  });
+  return mg;
+}
+function mseChapterUnits(c) {
+  var S = MSE.S, E = MSE.E, units = [];
+  units.push({ h: 130, html: '<h1 style="font-size:' + S.h1 + 'px;">' + mseEsc(S.icon) + " " + mseEsc(c.name) + '</h1><p style="text-align:center;"><span style="background-color:' + S.cNav + ';color:#fff;">&nbsp;' + c.titles.length + " 個標題&nbsp;</span></p>" });
+  c.titles.forEach(function (T) {
+    var ho = E.ov["H" + T.id] || {}, nm = typeof ho.x === "string" && ho.x ? ho.x : T.name, lv = T.lv || 1;
+    var mode = E.pb[T.id] || T.pb || "", body = mseApply(T);
+    var hd = { h: lv === 1 ? 70 : 40, html: lv === 1 ? '<h2 style="font-size:' + S.h2 + 'px;">' + mseEsc(nm) + "</h2>" + (S.hr ? "<hr>" : "") : "<h" + (lv + 1) + ">" + mseEsc(nm) + "</h" + (lv + 1) + ">", sec: nm, keep: true, newPage: mode === "new" };
+    if (mode === "keep") hd.kh = body.reduce(function (a, u) { return a + u.h; }, hd.h);
+    if (!ho.hide) units.push(hd);
+    body.forEach(function (u) { u.sec = nm; units.push(u); });
+  });
+  return units;
+}
+function msePaginate(units) {
+  var cap = MSE.S.cap, pages = [], cur = { units: [], h: 0, sec: "" };
+  var push = function () { if (cur.units.length) pages.push(cur); cur = { units: [], h: 0, sec: "" }; };
+  for (var i = 0; i < units.length; i++) {
+    var u = units[i], need = u.h;
+    if (u.keep && units[i + 1]) need += units[i + 1].embed ? units[i + 1].h : Math.min(units[i + 1].h, 120);
+    if (u.newPage && cur.units.length) push();
+    if (u.kh && cur.units.length && cur.h + Math.min(u.kh, cap) > cap) push();
+    if (cur.h + need > cap && cur.units.length) {
+      var tail = cur.units.length > 1 && cur.units[cur.units.length - 1].keep ? cur.units.pop() : null;
+      if (tail) cur.h -= tail.h;
+      push();
+      if (tail) { cur.units.push(tail); cur.h += tail.h; if (tail.sec) cur.sec = tail.sec; }
+    }
+    if (!cur.sec && u.sec) cur.sec = u.sec;
+    cur.units.push(u); cur.h += u.h;
+  }
+  push();
+  if (pages.length % 2) pages.push({ units: [], h: 0, sec: "" });
+  return pages;
+}
+function mseDirty() { MSE.dirty = true; var s = MSE.root.querySelector(".mse-hd .st"); if (s) s.textContent = "● 有修改還沒儲存"; }
+function msePreview() {
+  var M = MSE, S = M.S, c = M.D.chapters[M.ch], pages = msePaginate(mseChapterUnits(c)), n = pages.length / 2;
+  if (M.sp > n - 1) M.sp = n - 1;
+  if (M.sp < 0) M.sp = 0;
+  var L = pages[M.sp * 2], R = pages[M.sp * 2 + 1], sec = L.sec || R.sec || "";
+  var opt = "";
+  for (var i = 0; i < n; i++) opt += '<option value="' + i + '"' + (i === M.sp ? " selected" : "") + ">第 " + (i * 2 + 1) + "–" + (i * 2 + 2) + " 頁</option>";
+  var pg = function (p) { return '<div class="mse-pg" style="width:' + S.pw + "%;background:" + S.cPg + ';">' + p.units.map(function (u) { return u.html; }).join("") + "</div>"; };
+  var sd = function (d, t) { return '<div class="mse-sd" data-go="' + d + '" style="width:' + (50 - S.pw) + "%;font-size:" + S.ar + 'px;">' + t + "</div>"; };
+  var pv = M.root.querySelector(".mse-pv");
+  pv.innerHTML = '<div class="mse-pvh">即時預覽：<b>第' + c.no + "章 " + mseEsc(c.name) + '</b><select class="mse-spsel">' + opt + "</select><span>（點左右兩側翻頁；預覽的分頁是估計值，實際以 SharePoint 為準）</span></div>" +
+    '<div class="mse-bk"><div class="mse-nav" style="background:' + S.cNav + '"><span>' + mseEsc(S.icon) + "第" + c.no + "章 " + mseEsc(c.name) + (sec ? ' <span class="cur" style="background:' + S.cCur + '">' + mseEsc(sec) + "</span>" : "") + ' <span class="dim">第 ' + (M.sp * 2 + 1) + "–" + (M.sp * 2 + 2) + " 頁／共 " + pages.length + ' 頁</span></span><span><a data-go="-1">‹ 上一頁</a> <span class="dim">｜ 🏠 目錄 ｜</span> <a data-go="1">下一頁 ›</a></span></div>' +
+    '<div class="mse-sp" style="min-height:' + Math.round(S.cap * 0.75) + 'px">' + sd(-1, "‹") + pg(L) + pg(R) + sd(1, "›") + "</div></div>";
+  pv.querySelector(".mse-spsel").onchange = function () { M.sp = +this.value; msePreview(); };
+  Array.prototype.forEach.call(pv.querySelectorAll("[data-go]"), function (el) { el.onclick = function () { M.sp += +el.getAttribute("data-go"); msePreview(); }; });
+  Array.prototype.forEach.call(pv.querySelectorAll(".mse-pg img"), function (im) { im.onerror = function () { var d = document.createElement("div"); d.className = "noimg"; d.textContent = "（預覽看不到圖片，SharePoint 上會正常顯示）"; if (im.parentNode) im.parentNode.replaceChild(d, im); }; });
+}
+function mseStyleTab(box) {
+  var M = MSE, S = M.S, R = M.D.rng, c = M.D.chapters[M.ch];
+  var rg = function (k, lab, unit, step) { return '<div class="mse-r"><label>' + lab + " <b>" + (k === "pw" ? S[k] + "%（翻頁區 " + (50 - S[k]) + "%）" : S[k] + unit) + '</b></label><input type="range" data-k="' + k + '" min="' + R[k][0] + '" max="' + R[k][1] + '" step="' + (step || 1) + '" value="' + S[k] + '"></div>'; };
+  var cl = function (k, lab) { return '<div class="mse-c"><input type="color" data-k="' + k + '" value="' + S[k] + '"><span>' + lab + "</span></div>"; };
+  var pb = c.titles.map(function (T) { var v = M.E.pb[T.id] || T.pb || ""; return '<div class="mse-pb"><span>' + mseEsc(T.name) + '</span><select data-pb="' + mseEsc(T.id) + '"><option value=""' + (v === "" ? " selected" : "") + '>自動</option><option value="new"' + (v === "new" ? " selected" : "") + '>從新的一頁開始</option><option value="keep"' + (v === "keep" ? " selected" : "") + ">不要拆開</option></select></div>"; }).join("");
+  box.innerHTML = '<div class="mse-g"><h4>① 版面數值</h4>' + rg("cap", "每頁內容高度", " px", 20) + rg("pw", "兩頁內容寬度（每頁）", "") + rg("ar", "箭頭大小", " px") + "</div>" +
+    '<div class="mse-g"><h4>② 顏色</h4>' + cl("cNav", "導覽列底色") + cl("cCur", "目前小節標示") + cl("cPg", "書頁底色") + cl("cPh", "照片框標籤底色") + "</div>" +
+    '<div class="mse-g"><h4>③ 標題與文字樣式</h4><div class="mse-c"><span>章節圖示</span><input type="text" data-k="icon" maxlength="4" value="' + mseEsc(S.icon) + '"></div>' + rg("h1", "章名大小", " px") + rg("h2", "小節標題大小", " px") + rg("ind", "編號縮排", " px", 2) +
+    '<label class="mse-c"><input type="checkbox" data-k="hr"' + (S.hr ? " checked" : "") + ">小節標題下加分隔線</label></div>" +
+    '<div class="mse-g"><h4>④ 手動分頁（第' + c.no + "章）</h4>" + pb + '<div class="mse-note">換章節請用「內容編輯」分頁上方的章節選單。</div></div>' +
+    '<div class="mse-g"><button type="button" class="btn sm" data-reset="1">還原預設樣式</button></div>';
+  Array.prototype.forEach.call(box.querySelectorAll("[data-k]"), function (el) {
+    var k = el.getAttribute("data-k");
+    el[el.type === "range" ? "oninput" : "onchange"] = function () {
+      S[k] = el.type === "checkbox" ? (el.checked ? 1 : 0) : el.type === "range" ? +el.value : el.value || M.D.def[k];
+      if (el.type === "range") { var b = el.parentNode.querySelector("b"); if (b) b.textContent = k === "pw" ? S[k] + "%（翻頁區 " + (50 - S[k]) + "%）" : S[k] + (k === "cap" || k === "ar" || k === "h1" || k === "h2" || k === "ind" ? " px" : ""); }
+      mseDirty(); msePreview();
+    };
+    if (el.type === "text") el.oninput = el.onchange;
+  });
+  Array.prototype.forEach.call(box.querySelectorAll("[data-pb]"), function (el) { el.onchange = function () { var id = el.getAttribute("data-pb"); if (el.value) M.E.pb[id] = el.value; else delete M.E.pb[id]; mseDirty(); msePreview(); }; });
+  box.querySelector("[data-reset]").onclick = function () { Object.keys(M.D.def).forEach(function (k) { S[k] = M.D.def[k]; }); mseDirty(); mseSide(); msePreview(); };
+}
+function mseEnsureOrd(T) { var E = MSE.E; if (!E.ord[T.id] || !E.ord[T.id].length) E.ord[T.id] = mseOrder(T).map(function (u) { return u.k; }); return E.ord[T.id]; }
+function mseContentTab(box) {
+  var M = MSE, E = M.E, c = M.D.chapters[M.ch];
+  if (M.ti >= c.titles.length) M.ti = 0;
+  var T = c.titles[M.ti];
+  var chOpt = M.D.chapters.map(function (x, i) { return '<option value="' + i + '"' + (i === M.ch ? " selected" : "") + ">第" + x.no + "章 " + mseEsc(x.name) + "</option>"; }).join("");
+  var tiOpt = c.titles.map(function (x, i) { return '<option value="' + i + '"' + (i === M.ti ? " selected" : "") + ">" + mseEsc(x.name) + "</option>"; }).join("");
+  var html = '<div class="mse-sel"><select class="mse-chsel">' + chOpt + '</select><select class="mse-tisel">' + (tiOpt || "<option>（這章沒有小節）</option>") + '</select><div class="mse-note">這裡的修改<b>只套用在微軟版</b>，不會改到 Google 版。Google 版之後改的內容仍會帶進來；同一段兩邊都改過，以微軟版為準。</div></div>';
+  if (T) {
+    var ho = E.ov["H" + T.id] || {};
+    html += '<div class="mse-card' + (ho.hide ? " hid" : "") + '"><div class="mse-ch"><span class="ty">小節標題</span><span class="sp"></span>' + (E.ov["H" + T.id] ? '<span class="ed">已修改</span><button data-rs="H' + mseEsc(T.id) + '">還原</button>' : "") + '</div><div class="mse-cb"><textarea rows="1" data-hx="1">' + mseEsc(typeof ho.x === "string" ? ho.x : T.name) + '</textarea><div class="mse-op"><label><input type="checkbox" data-hh="1"' + (ho.hide ? " checked" : "") + "> 微軟版隱藏</label></div></div></div>";
+    mseOrder(T).forEach(function (u, i) {
+      var o = E.ov[u.k] || {}, ed = !!E.ov[u.k] || u.add, txt = u.t === "raw" || u.t === "hr" || u.t === "embed";
+      var ops = [];
+      if (/^(head|item|p|box|quote)$/.test(u.t)) {
+        ops.push('<label>字級 <select data-f="fs" data-i="' + i + '"><option value=""' + (!o.fs ? " selected" : "") + '>標準</option><option value="s"' + (o.fs === "s" ? " selected" : "") + '>小</option><option value="l"' + (o.fs === "l" ? " selected" : "") + ">大</option></select></label>");
+        ops.push('<label>顏色 <select data-f="col" data-i="' + i + '">' + MSE_COL.map(function (cc) { return '<option value="' + cc[0] + '"' + ((o.col || "") === cc[0] ? " selected" : "") + ">" + cc[1] + "</option>"; }).join("") + "</select></label>");
+      }
+      if (u.t === "img") ops.push('<label>大小 <input type="range" min="20" max="100" step="5" value="' + (o.z || 100) + '" data-f="z" data-i="' + i + '"> <b>' + (o.z || 100) + "%</b></label>");
+      if (!u.add) ops.push('<label><input type="checkbox" data-f="hide" data-i="' + i + '"' + (o.hide ? " checked" : "") + "> 微軟版隱藏</label>");
+      var body = txt ? '<div class="raw">' + (u.t === "raw" ? u.html.replace(/<img[^>]*>/g, "🖼") : MSE_TY[u.t]) + "</div>" : '<textarea data-f="x" data-i="' + i + '" rows="' + (u.t === "head" || u.t === "img" ? 1 : 2) + '" placeholder="' + (u.t === "img" ? "圖片說明（可空白）" : "") + '">' + mseEsc(typeof o.x === "string" ? o.x : u.x) + "</textarea>";
+      html += '<div class="mse-card' + (o.hide ? " hid" : "") + '" draggable="true" data-i="' + i + '"><div class="mse-ch"><span class="hd">≡</span><span class="ty">' + (MSE_TY[u.t] || u.t) + (u.m ? " " + mseEsc(u.m) : "") + (u.add ? "（新增）" : "") + '</span><span class="sp"></span>' +
+        (ed && !u.add ? '<span class="ed">已修改</span><button data-rs="' + mseEsc(u.k) + '">還原</button>' : "") + '<button data-mv="-1" data-i="' + i + '">↑</button><button data-mv="1" data-i="' + i + '">↓</button>' + (u.add ? '<button data-del="' + i + '">刪除</button>' : "") +
+        '</div><div class="mse-cb">' + body + '<div class="mse-op">' + ops.join("") + "</div></div></div>";
+    });
+    html += '<div class="mse-add"><span class="mse-note">新增：</span><button data-add="head">＋ 子標題</button><button data-add="item">＋ 編號項目</button><button data-add="p">＋ 文字段落</button></div>';
+  }
+  box.innerHTML = html;
+  box.querySelector(".mse-chsel").onchange = function () { M.ch = +this.value; M.ti = 0; M.sp = 0; mseSide(); msePreview(); };
+  var ts = box.querySelector(".mse-tisel"); if (ts) ts.onchange = function () { M.ti = +this.value; mseSide(); mseJump(); };
+  if (!T) return;
+  var list = mseOrder(T), set = function (k, f, v) { var o = E.ov[k] || {}; if (v === "" || v === false || v === null || v === undefined) delete o[f]; else o[f] = v; if (Object.keys(o).length) E.ov[k] = o; else delete E.ov[k]; };
+  var hx = box.querySelector("[data-hx]");
+  hx.oninput = function () { set("H" + T.id, "x", hx.value === T.name ? "" : hx.value); mseDirty(); msePreview(); };
+  hx.onchange = function () { mseSide(); };
+  box.querySelector("[data-hh]").onchange = function () { set("H" + T.id, "hide", this.checked ? 1 : ""); mseDirty(); mseSide(); msePreview(); };
+  Array.prototype.forEach.call(box.querySelectorAll("[data-f]"), function (el) {
+    var u = list[+el.getAttribute("data-i")], f = el.getAttribute("data-f");
+    var go = function (re) {
+      if (u.add) { if (f === "x") E.add[u.k].x = el.value; else set(u.k, f, el.type === "checkbox" ? (el.checked ? 1 : "") : f === "z" ? (+el.value < 100 ? +el.value : "") : el.value); }
+      else set(u.k, f, el.type === "checkbox" ? (el.checked ? 1 : "") : f === "z" ? (+el.value < 100 ? +el.value : "") : f === "x" ? (el.value === u.x ? "" : el.value) : el.value);
+      if (f === "z") { var b = el.parentNode.querySelector("b"); if (b) b.textContent = el.value + "%"; }
+      mseDirty(); msePreview(); if (re) mseSide();
+    };
+    if (el.tagName === "TEXTAREA" || el.type === "range") { el.oninput = function () { go(false); }; el.onchange = function () { mseSide(); }; }
+    else el.onchange = function () { go(true); };
+  });
+  Array.prototype.forEach.call(box.querySelectorAll("[data-rs]"), function (el) { el.onclick = function () { delete E.ov[el.getAttribute("data-rs")]; mseDirty(); mseSide(); msePreview(); }; });
+  var move = function (from, to) {
+    if (to < 0 || to >= list.length || from === to) return;
+    var o = mseEnsureOrd(T), keys = list.map(function (u) { return u.k; }), k = keys.splice(from, 1)[0];
+    keys.splice(to, 0, k); E.ord[T.id] = keys; o = null; mseDirty(); mseSide(); msePreview();
+  };
+  Array.prototype.forEach.call(box.querySelectorAll("[data-mv]"), function (el) { el.onclick = function () { var i = +el.getAttribute("data-i"); move(i, i + +el.getAttribute("data-mv")); }; });
+  Array.prototype.forEach.call(box.querySelectorAll("[data-del]"), function (el) { el.onclick = function () { var u = list[+el.getAttribute("data-del")]; delete E.add[u.k]; delete E.ov[u.k]; E.ord[T.id] = mseEnsureOrd(T).filter(function (k) { return k !== u.k; }); mseDirty(); mseSide(); msePreview(); }; });
+  Array.prototype.forEach.call(box.querySelectorAll("[data-add]"), function (el) {
+    el.onclick = function () {
+      var t = el.getAttribute("data-add"), k = "n:" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+      E.add[k] = { t: t, x: t === "head" ? "新的子標題" : "新的內容", m: t === "item" ? "•" : "" };
+      mseEnsureOrd(T).push(k); mseDirty(); mseSide(); msePreview();
+      var cards = box.querySelectorAll(".mse-card"); if (cards.length) cards[cards.length - 1].scrollIntoView({ block: "nearest" });
+    };
+  });
+  var from = null;
+  Array.prototype.forEach.call(box.querySelectorAll(".mse-card[draggable]"), function (el) {
+    el.ondragstart = function (e) { if (e.target && e.target.tagName === "TEXTAREA") { e.preventDefault(); return; } from = +el.getAttribute("data-i"); el.classList.add("drag"); };
+    el.ondragend = function () { el.classList.remove("drag"); };
+    el.ondragover = function (e) { e.preventDefault(); };
+    el.ondrop = function (e) { e.preventDefault(); if (from !== null) move(from, +el.getAttribute("data-i")); from = null; };
+  });
+}
+function mseJump() {
+  var M = MSE, c = M.D.chapters[M.ch], T = c.titles[M.ti];
+  if (!T) return;
+  var pages = msePaginate(mseChapterUnits(c)), ho = M.E.ov["H" + T.id] || {}, nm = typeof ho.x === "string" && ho.x ? ho.x : T.name;
+  for (var i = 0; i < pages.length; i++) if (pages[i].units.some(function (u) { return u.sec === nm; })) { M.sp = Math.floor(i / 2); break; }
+  msePreview();
+}
+function mseSide() {
+  var M = MSE, as = M.root.querySelector(".mse-as"), y = as.scrollTop;
+  as.innerHTML = '<div class="mse-tabs"><button data-t="style"' + (M.tab === "style" ? ' class="on"' : "") + '>樣式設定</button><button data-t="content"' + (M.tab === "content" ? ' class="on"' : "") + ">內容編輯</button></div><div class=\"mse-pane\"></div>";
+  Array.prototype.forEach.call(as.querySelectorAll(".mse-tabs button"), function (b) { b.onclick = function () { M.tab = b.getAttribute("data-t"); mseSide(); }; });
+  var pane = as.querySelector(".mse-pane");
+  if (M.tab === "style") mseStyleTab(pane); else mseContentTab(pane);
+  as.scrollTop = y;
+}
+function mseSave(b) {
+  var M = MSE;
+  b.disabled = true;
+  var st = M.root.querySelector(".mse-hd .st"); st.textContent = "儲存中…（會一起重新匯出，約 10–30 秒）";
+  var p = { st: M.S, pb: M.E.pb, ov: M.E.ov, ord: M.E.ord, add: M.E.add };
+  call("hbMs", ["save", JSON.stringify(p)], { ms: 180000 }).then(function (r) {
+    b.disabled = false;
+    if (!r || r.ok !== 1) { st.textContent = "● 有修改還沒儲存"; toast("❌ 沒有存進去：" + (r && r.err || "請再試一次")); return; }
+    M.dirty = false; st.textContent = "✅ 已儲存（第 " + r.seq + " 版）";
+    toast("✅ 已儲存。SharePoint 大約 15–30 分鐘內會自動更新");
+  }, function (e) { b.disabled = false; st.textContent = "● 有修改還沒儲存"; toast("❌ " + (e && e.message || "沒有存進去")); });
+}
+function mseClose() {
+  var M = MSE;
+  var bye = function () { if (M.root) M.root.remove(); if (M.css) M.css.remove(); document.removeEventListener("keydown", M.key, true); MSE = null; };
+  if (!M.dirty) { bye(); return; }
+  modal({ title: "還沒儲存，要關閉嗎？", lines: ["關閉後，這次在微軟版編輯器做的修改都會不見。"], buttons: [{ label: "不要", cls: "sm" }, { label: "不存，關閉", cls: "sm bad", fn: bye }] });
+}
+function msEdOpen() {
+  if (MSE) return;
+  var css = document.createElement("style"); css.textContent = MSE_CSS; document.head.appendChild(css);
+  var root = document.createElement("div"); root.className = "mse"; root.setAttribute("role", "dialog"); root.setAttribute("aria-modal", "true");
+  root.innerHTML = '<div class="mse-hd"><b>🪟 微軟版編輯器</b><span class="st">讀取中…</span><span class="sp"></span><button class="pri" type="button" disabled>儲存並同步</button><button type="button">關閉</button></div><div class="mse-bd"><div class="mse-as"><div class="mse-g">讀取中…</div></div><div class="mse-pv"></div></div>';
+  document.body.appendChild(root);
+  MSE = { root: root, css: css, dirty: false, ch: 0, ti: 0, sp: 0, tab: "style" };
+  MSE.key = function (e) { if (e.key === "Escape" && MSE) { e.stopPropagation(); mseClose(); } };
+  document.addEventListener("keydown", MSE.key, true);
+  var bs = root.querySelectorAll(".mse-hd button");
+  bs[1].onclick = mseClose;
+  bs[0].onclick = function () { mseSave(bs[0]); };
+  call("hbMs", ["get"], { ms: 120000 }).then(function (r) {
+    if (!MSE) return;
+    if (!r || r.ok !== 1) { root.querySelector(".mse-hd .st").textContent = "❌ " + (r && r.err || "讀不到資料"); return; }
+    var E = r.E || {};
+    MSE.D = r; MSE.S = JSON.parse(JSON.stringify(r.st)); MSE.E = { pb: E.pb || {}, ov: E.ov || {}, ord: E.ord || {}, add: E.add || {} };
+    root.querySelector(".mse-hd .st").textContent = "目前是第 " + (E.seq || 0) + " 版設定";
+    bs[0].disabled = false;
+    mseSide(); msePreview();
+  }, function (e) { if (MSE) root.querySelector(".mse-hd .st").textContent = "❌ " + (e && e.message || "讀不到資料"); });
+}
+
 function verOpen() {
   if (!ED) return;
   if (ED.saving || UPL) { toast("等存好（圖片上傳好）再看舊版本"); return; }
@@ -17067,7 +17388,7 @@ function renderToolbar() {
   var tb = $("#edtb"); tb.innerHTML = "";
   var isT = ED.cur.kind === "title";
   var vb = h("button", { class: "btn sm verb", id: "edVer", type: "button", title: "每 10 分鐘留一份舊的（最多 50 份）：改錯了可以換回去", onclick: verOpen }, ["🕘 舊版本"]);
-  tb.appendChild(vb);
+  tb.appendChild(vb); tb.appendChild(btn("🪟 微軟版", msEdOpen, "sm"));
   var sb = btn("儲存", function () { saveEd(false); }, "pri"); sb.id = "edSave";
   tb.appendChild(sb);
   tb.appendChild(btn("放棄修改", discardEd));
