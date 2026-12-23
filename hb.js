@@ -16789,21 +16789,31 @@ var MSE_CSS = ".mse{position:fixed;inset:0;z-index:2147483000;background:#efeae0
   ".mse-nav .cur{color:#262626;padding:0 6px}.mse-nav .dim{color:#ccc;font-weight:400}.mse-nav a{color:#fff;cursor:pointer;text-decoration:underline}" +
   ".mse-sp{display:flex;align-items:stretch}" +
   ".mse-sd{display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none}.mse-sd:hover{background:#0000000a}" +
-  ".mse-pg{padding:8px 14px;font-size:15px;line-height:1.7;min-width:0;overflow-wrap:anywhere}" +
-  ".mse-pg p{margin:0 0 8px}.mse-pg h1{text-align:center;margin:6px 0}.mse-pg h2{margin:12px 0 4px}.mse-pg hr{border:0;border-top:1px solid #bbb;margin:0 0 8px}" +
+  ".mse-pg{padding:8px 14px;font-size:16px;line-height:1.4;min-width:0;overflow-wrap:anywhere}" +
+  ".mse-pg p{margin:0 0 8px;line-height:1.4}.mse-pg h1{text-align:center;margin:6px 0}.mse-pg h2,.mse-pg h3,.mse-pg h4{margin:0 0 12px;line-height:1.4}.mse-pg hr{border:0;border-top:1px solid #bbb;margin:0 0 8px}" +
   ".mse-pg table{border-collapse:collapse;max-width:100%}.mse-pg td,.mse-pg th{border:1px solid #999;padding:3px 6px;vertical-align:top}" +
   ".mse-pg img{max-width:100%;display:block}.mse-pg a{pointer-events:none;color:#1f6feb}" +
   ".mse-pg .noimg{height:90px;display:flex;align-items:center;justify-content:center;color:#8a8273;background:repeating-linear-gradient(45deg,#e8e4da,#e8e4da 10px,#f3f0e9 10px,#f3f0e9 20px)}" +
   ".mse-pg .emb{border:1px dashed #999;padding:20px;text-align:center;color:#6b6458}" +
   "@media (max-width:860px){.mse-bd{grid-template-columns:1fr;overflow:auto}.mse-as{max-height:none}.mse-pv{overflow:visible}}";
 var MSE_COL = [["", "預設"], ["#c0392b", "紅"], ["#1f6feb", "藍"], ["#2e7d32", "綠"], ["#d35400", "橘"]];
+var MSE_LHS = ["1", "1.15", "1.5", "2", "2.5"], MSE_PGS = [0, 4, 8, 16, 24, 32];
 var MSE_TY = { head: "子標題", item: "編號項目", p: "文字段落", box: "提示框", quote: "引言", img: "照片", raw: "表格／連結", hr: "分隔線", embed: "PDF 內嵌" };
 
 function mseEsc(s) { return String(s === null || s === undefined ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
-function mseTextH(t, lv) {
-  var cpl = Math.max(10, 25 - (lv || 0) * 2), n = 0, s = String(t || "");
+function mseLhOk(v) { v = String(v === undefined || v === null ? "" : v); return MSE_LHS.indexOf(v) >= 0 ? v : ""; }
+function mseLhOf(u, o) { var v = mseLhOk(o && o.lh) || mseLhOk(u && u.lh); return v ? +v : MSE.S.lh / 10; }
+function msePgOf(o) { var v = o && o.pg !== undefined && o.pg !== "" ? +o.pg : NaN; return MSE_PGS.indexOf(v) >= 0 ? v : MSE.S.pg; }
+function mseHm() { return "margin:" + MSE.S.ht + "px 0 " + MSE.S.hb + "px 0;"; }
+function mseHx() { return Math.max(0, MSE.S.ht + MSE.S.hb - 12); }
+function mseTextH(t, lv, lh, pg) {
+  var S = MSE.S, cpl = Math.max(10, Math.floor(25 * (460 - 2 * (S.pad - 14)) / 460) - (lv || 0) * 2), n = 0, s = String(t || "");
   for (var i = 0; i < s.length; i++) n += s.charCodeAt(i) < 128 ? 0.55 : 1;
-  return Math.max(1, Math.ceil(n / cpl)) * 25.2 + 8;
+  return Math.max(1, Math.ceil(n / cpl)) * 18 * (lh || S.lh / 10) + (pg === undefined || pg === null ? S.pg : pg);
+}
+function mseTight(h) {
+  var S = MSE.S, m = "margin:0 0 " + S.pg + "px 0;" + (S.lh !== 14 ? "line-height:" + S.lh / 10 + ";" : "");
+  return h.replace(/<p style="/g, '<p style="' + m).replace(/<p>/g, '<p style="' + m + '">');
 }
 function mseAddUnit(k, a) {
   var t = a && /^(head|item|p)$/.test(a.t) ? a.t : "p", x = String(a && a.x || "");
@@ -16824,11 +16834,12 @@ function mseRender(u, o, S) {
   var sty = (o.fs === "s" ? "font-size:14px;" : o.fs === "l" ? "font-size:20px;" : "") + (/^#[0-9a-fA-F]{6}$/.test(String(o.col || "")) ? "color:" + o.col + ";" : "");
   if (sty) rich = '<span style="' + sty + '">' + rich + "</span>";
   var lv = u.lv || 0, al = u.al === "c" ? "center" : u.al === "r" ? "right" : "";
-  var pst = (al ? "text-align:" + al + ";" : "") + (lv ? "margin-left:" + lv * 24 + "px;" : "");
-  if (u.t === "head") { var n = Math.min(4, (u.hl || 1) + 2); return "<h" + n + ">" + rich + "</h" + n + ">"; }
-  if (u.t === "item") return '<p style="margin-left:' + (lv * 24 + S.ind) + "px;text-indent:-" + S.ind + 'px;">' + mseEsc(u.m) + "&nbsp; " + rich + "</p>";
+  var sp = (mseLhOk(o.lh) || mseLhOk(u.lh) ? "line-height:" + mseLhOf(u, o) + ";" : "") + (o.pg !== undefined && o.pg !== "" ? "margin-bottom:" + msePgOf(o) + "px;" : "");
+  var pst = (al ? "text-align:" + al + ";" : "") + (lv ? "margin-left:" + lv * 24 + "px;" : "") + sp;
+  if (u.t === "head") { var n = Math.min(4, (u.hl || 1) + 2); return "<h" + n + ' style="' + mseHm() + sp + '">' + rich + "</h" + n + ">"; }
+  if (u.t === "item") return '<p style="margin-left:' + (lv * 24 + S.ind) + "px;text-indent:-" + S.ind + "px;" + sp + '">' + mseEsc(u.m) + "&nbsp; " + rich + "</p>";
   if (u.t === "box") return "<p" + (pst ? ' style="' + pst + '"' : "") + "><strong>💡 </strong>" + rich + "</p>";
-  if (u.t === "quote") return "<blockquote>" + rich + "</blockquote>";
+  if (u.t === "quote") return "<blockquote" + (sp ? ' style="' + sp + '"' : "") + ">" + rich + "</blockquote>";
   return "<p" + (pst ? ' style="' + pst + '"' : "") + ">" + rich + "</p>";
 }
 function mseOrder(T) {
@@ -16855,7 +16866,8 @@ function mseApply(T) {
     var o = E.ov[u.k] || {};
     if (o.hide) return;
     var v = { k: u.k, glue: u.glue, keep: u.keep, embed: u.t === "embed", h: u.h, html: mseRender(u, o, S) };
-    if (typeof o.x === "string" && o.x !== u.x && u.t !== "img" && u.t !== "raw") v.h = u.t === "head" ? 40 : mseTextH(o.x, (u.lv || 0) + (u.t === "item" ? 1 : 0));
+    var tx = typeof o.x === "string" && o.x !== u.x, spc = mseLhOk(o.lh) || (o.pg !== undefined && o.pg !== "");
+    if ((tx || spc) && /^(head|item|p|box|quote)$/.test(u.t)) v.h = u.t === "head" ? Math.round(40 * mseLhOf(u, o) / 1.4) + mseHx() : mseTextH(tx ? o.x : u.x, (u.lv || 0) + (u.t === "item" || u.t === "quote" ? 1 : 0), mseLhOf(u, o), msePgOf(o)) + (u.t === "box" ? 6 : u.t === "quote" ? 10 : 0);
     if (u.t === "img" && o.z) v.h = Math.round(u.h * Math.max(20, Math.min(100, +o.z)) / 100);
     if (o.fs === "l") v.h = Math.round(v.h * 1.25);
     out.push(v);
@@ -16873,7 +16885,7 @@ function mseChapterUnits(c) {
   c.titles.forEach(function (T) {
     var ho = E.ov["H" + T.id] || {}, nm = typeof ho.x === "string" && ho.x ? ho.x : T.name, lv = T.lv || 1;
     var mode = E.pb[T.id] || T.pb || "", body = mseApply(T);
-    var hd = { h: lv === 1 ? 70 : 40, html: lv === 1 ? '<h2 style="font-size:' + S.h2 + 'px;">' + mseEsc(nm) + "</h2>" + (S.hr ? "<hr>" : "") : "<h" + (lv + 1) + ">" + mseEsc(nm) + "</h" + (lv + 1) + ">", sec: nm, keep: true, newPage: mode === "new" };
+    var hd = { h: (lv === 1 ? 70 : 40) + mseHx(), html: lv === 1 ? '<h2 style="font-size:' + S.h2 + "px;" + mseHm() + '">' + mseEsc(nm) + "</h2>" + (S.hr ? "<hr>" : "") : "<h" + (lv + 1) + ' style="' + mseHm() + '">' + mseEsc(nm) + "</h" + (lv + 1) + ">", sec: nm, keep: true, newPage: mode === "new" };
     if (mode === "keep") hd.kh = body.reduce(function (a, u) { return a + u.h; }, hd.h);
     if (!ho.hide) units.push(hd);
     body.forEach(function (u) { u.sec = nm; units.push(u); });
@@ -16909,7 +16921,7 @@ function msePreview() {
   var L = pages[M.sp * 2], R = pages[M.sp * 2 + 1], sec = L.sec || R.sec || "";
   var opt = "";
   for (var i = 0; i < n; i++) opt += '<option value="' + i + '"' + (i === M.sp ? " selected" : "") + ">第 " + (i * 2 + 1) + "–" + (i * 2 + 2) + " 頁</option>";
-  var pg = function (p) { return '<div class="mse-pg" style="width:' + S.pw + "%;background:" + S.cPg + ';">' + p.units.map(function (u) { return u.html; }).join("") + "</div>"; };
+  var pg = function (p) { return '<div class="mse-pg" style="width:' + S.pw + "%;background:" + S.cPg + ";padding:8px " + S.pad + "px;line-height:" + S.lh / 10 + ';">' + mseTight(p.units.map(function (u) { return u.html; }).join("")) + "</div>"; };
   var sd = function (d, t) { return '<div class="mse-sd" data-go="' + d + '" style="width:' + (50 - S.pw) + "%;font-size:" + S.ar + 'px;">' + t + "</div>"; };
   var pv = M.root.querySelector(".mse-pv");
   pv.innerHTML = '<div class="mse-pvh">即時預覽：<b>第' + c.no + "章 " + mseEsc(c.name) + '</b><select class="mse-spsel">' + opt + "</select><span>（點左右兩側翻頁；預覽的分頁是估計值，實際以 SharePoint 為準）</span></div>" +
@@ -16919,22 +16931,29 @@ function msePreview() {
   Array.prototype.forEach.call(pv.querySelectorAll("[data-go]"), function (el) { el.onclick = function () { M.sp += +el.getAttribute("data-go"); msePreview(); }; });
   Array.prototype.forEach.call(pv.querySelectorAll(".mse-pg img"), function (im) { im.onerror = function () { var d = document.createElement("div"); d.className = "noimg"; d.textContent = "（預覽看不到圖片，SharePoint 上會正常顯示）"; if (im.parentNode) im.parentNode.replaceChild(d, im); }; });
 }
+function mseFmt(k) {
+  var S = MSE.S;
+  if (k === "pw") return S[k] + "%（翻頁區 " + (50 - S[k]) + "%）";
+  if (k === "lh") return (S.lh / 10).toFixed(1) + (S.lh === MSE.D.def.lh ? "（預設）" : "");
+  return S[k] + (/^(cap|ar|h1|h2|ind|pg|ht|hb|pad)$/.test(k) ? " px" : "");
+}
 function mseStyleTab(box) {
   var M = MSE, S = M.S, R = M.D.rng, c = M.D.chapters[M.ch];
-  var rg = function (k, lab, unit, step) { return '<div class="mse-r"><label>' + lab + " <b>" + (k === "pw" ? S[k] + "%（翻頁區 " + (50 - S[k]) + "%）" : S[k] + unit) + '</b></label><input type="range" data-k="' + k + '" min="' + R[k][0] + '" max="' + R[k][1] + '" step="' + (step || 1) + '" value="' + S[k] + '"></div>'; };
+  var rg = function (k, lab, unit, step) { return '<div class="mse-r"><label>' + lab + " <b>" + mseFmt(k) + '</b></label><input type="range" data-k="' + k + '" min="' + R[k][0] + '" max="' + R[k][1] + '" step="' + (step || 1) + '" value="' + S[k] + '"></div>'; };
   var cl = function (k, lab) { return '<div class="mse-c"><input type="color" data-k="' + k + '" value="' + S[k] + '"><span>' + lab + "</span></div>"; };
   var pb = c.titles.map(function (T) { var v = M.E.pb[T.id] || T.pb || ""; return '<div class="mse-pb"><span>' + mseEsc(T.name) + '</span><select data-pb="' + mseEsc(T.id) + '"><option value=""' + (v === "" ? " selected" : "") + '>自動</option><option value="new"' + (v === "new" ? " selected" : "") + '>從新的一頁開始</option><option value="keep"' + (v === "keep" ? " selected" : "") + ">不要拆開</option></select></div>"; }).join("");
   box.innerHTML = '<div class="mse-g"><h4>① 版面數值</h4>' + rg("cap", "每頁內容高度", " px", 20) + rg("pw", "兩頁內容寬度（每頁）", "") + rg("ar", "箭頭大小", " px") + "</div>" +
     '<div class="mse-g"><h4>② 顏色</h4>' + cl("cNav", "導覽列底色") + cl("cCur", "目前小節標示") + cl("cPg", "書頁底色") + cl("cPh", "照片框標籤底色") + "</div>" +
     '<div class="mse-g"><h4>③ 標題與文字樣式</h4><div class="mse-c"><span>章節圖示</span><input type="text" data-k="icon" maxlength="4" value="' + mseEsc(S.icon) + '"></div>' + rg("h1", "章名大小", " px") + rg("h2", "小節標題大小", " px") + rg("ind", "編號縮排", " px", 2) +
     '<label class="mse-c"><input type="checkbox" data-k="hr"' + (S.hr ? " checked" : "") + ">小節標題下加分隔線</label></div>" +
-    '<div class="mse-g"><h4>④ 手動分頁（第' + c.no + "章）</h4>" + pb + '<div class="mse-note">換章節請用「內容編輯」分頁上方的章節選單。</div></div>' +
+    '<div class="mse-g"><h4>④ 間距</h4>' + rg("lh", "行距（整本）", "") + rg("pg", "段落間距", " px", 2) + rg("ht", "標題上方間距", " px", 2) + rg("hb", "標題下方間距", " px", 2) + rg("pad", "頁面左右留白", " px", 2) + '<div class="mse-note">個別段落的行距、段落間距，請到「內容編輯」每一段下面調。Google 版有設定行距的段落，會照 Google 的行距。</div></div>' +
+    '<div class="mse-g"><h4>⑤ 手動分頁（第' + c.no + "章）</h4>" + pb + '<div class="mse-note">換章節請用「內容編輯」分頁上方的章節選單。</div></div>' +
     '<div class="mse-g"><button type="button" class="btn sm" data-reset="1">還原預設樣式</button></div>';
   Array.prototype.forEach.call(box.querySelectorAll("[data-k]"), function (el) {
     var k = el.getAttribute("data-k");
     el[el.type === "range" ? "oninput" : "onchange"] = function () {
       S[k] = el.type === "checkbox" ? (el.checked ? 1 : 0) : el.type === "range" ? +el.value : el.value || M.D.def[k];
-      if (el.type === "range") { var b = el.parentNode.querySelector("b"); if (b) b.textContent = k === "pw" ? S[k] + "%（翻頁區 " + (50 - S[k]) + "%）" : S[k] + (k === "cap" || k === "ar" || k === "h1" || k === "h2" || k === "ind" ? " px" : ""); }
+      if (el.type === "range") { var b = el.parentNode.querySelector("b"); if (b) b.textContent = mseFmt(k); }
       mseDirty(); msePreview();
     };
     if (el.type === "text") el.oninput = el.onchange;
@@ -16959,6 +16978,10 @@ function mseContentTab(box) {
       if (/^(head|item|p|box|quote)$/.test(u.t)) {
         ops.push('<label>字級 <select data-f="fs" data-i="' + i + '"><option value=""' + (!o.fs ? " selected" : "") + '>標準</option><option value="s"' + (o.fs === "s" ? " selected" : "") + '>小</option><option value="l"' + (o.fs === "l" ? " selected" : "") + ">大</option></select></label>");
         ops.push('<label>顏色 <select data-f="col" data-i="' + i + '">' + MSE_COL.map(function (cc) { return '<option value="' + cc[0] + '"' + ((o.col || "") === cc[0] ? " selected" : "") + ">" + cc[1] + "</option>"; }).join("") + "</select></label>");
+      }
+      if (/^(head|item|p|box|quote)$/.test(u.t)) {
+        ops.push('<label>行距 <select data-f="lh" data-i="' + i + '"><option value="">預設' + (u.lh ? "（Google " + u.lh + "）" : "") + "</option>" + MSE_LHS.map(function (v) { return '<option value="' + v + '"' + (mseLhOk(o.lh) === v ? " selected" : "") + ">" + (v.indexOf(".") < 0 ? v + ".0" : v) + "</option>"; }).join("") + "</select></label>");
+        ops.push('<label>段後間距 <select data-f="pg" data-i="' + i + '"><option value="">預設</option>' + MSE_PGS.map(function (v) { return '<option value="' + v + '"' + (o.pg !== undefined && o.pg !== "" && +o.pg === v ? " selected" : "") + ">" + v + " px</option>"; }).join("") + "</select></label>");
       }
       if (u.t === "img") ops.push('<label>大小 <input type="range" min="20" max="100" step="5" value="' + (o.z || 100) + '" data-f="z" data-i="' + i + '"> <b>' + (o.z || 100) + "%</b></label>");
       if (!u.add) ops.push('<label><input type="checkbox" data-f="hide" data-i="' + i + '"' + (o.hide ? " checked" : "") + "> 微軟版隱藏</label>");
