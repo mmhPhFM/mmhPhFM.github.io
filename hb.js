@@ -4447,6 +4447,7 @@ function _yzBlockNodes_(b, act, bs, ctx) {
   ctx = ctx || {};
   if (b.t === "text") return _yzTextLines_(b.v, { lsp: b.lh, go: ctx.go, pics: b.pics, tbls: b.tbls, bs: bs, pact: ctx.pact ? function (id, tid, s) { return ctx.pact(b, id, tid, s); } : null });
   if (b.t === "ladder") return _yzLadderLines_(b, { bs: bs, act: act ? function (k) { return act(b, k); } : null });
+  if (b.t === "table" && (b.zm === "z" || b.zm === "a") && b.lp && b.lp.url) { var tp = _yzImage_({ url: b.lp.url, ar: b.lp.ar }, act ? act(b) : null); if (tp) return [tp]; }
   if (b.t === "table") { var x = _yzTable_(b, { bs: bs, pact: ctx.pact ? function (id) { return ctx.pact(b, id); } : null }); return x ? [x] : []; }
   if (b.t === "img") { var y = b.draw ? _yzDrawImage_(b, act ? act(b) : null) : _yzImage_(b, act ? act(b) : null); return y ? [y] : []; }
   if (b.t === "anim" && b.kind !== "steps") { var z = _yzAnimFile_(b, { act: act ? act(b) : null, used: ctx.used, tid: ctx.tid }); return z ? [z] : []; }
@@ -22120,10 +22121,36 @@ function drSvUp(b) {
   try { svg = drSvgDoc(drSvg(d, { notes: true, crop: true, noBg: true }), 1); } catch (e) { return Promise.resolve(); }
   return call("hbDrSvg", [svg], { ms: 60000 }).then(function (r) { if (r && r.ok && r.fid && drSvKey(d) === k) { d.sv = r.fid; d.svh = k; } }, function () {});
 }
+function tbLpWant(b) {
+  if (!b || b.t !== "table" || !(b.zm === "z" || b.zm === "a")) return false;
+  if (b.pics && typeof b.pics === "object" && Object.keys(b.pics).length) return false;
+  if (b.zm === "z") return true;
+  var G = _yzTblMg_(b), rows = G ? G.rows : (b.rows || []), nc = 0, len = 0;
+  rows.forEach(function (r) { nc = Math.max(nc, (r || []).length); (r || []).forEach(function (v) { len += String(v === null || v === undefined ? "" : v).length; }); });
+  return !(nc < 5 && rows.length < 12 && len < 900);
+}
+function tbLpKey(b) {
+  var s = JSON.stringify([b.rows, b.mg, b.bg, b.w, b.va, b.al, b.head, b.rt]), x = 2166136261;
+  for (var i = 0; i < s.length; i++) x = Math.imul(x ^ s.charCodeAt(i), 16777619) >>> 0;
+  return x.toString(36) + s.length.toString(36);
+}
+function tbLpNeed(b) { return tbLpWant(b) && !(b.lp && b.lp.url && b.lp.h === tbLpKey(b)); }
+function tbLpUp(b) {
+  var key = tbLpKey(b), src = "";
+  try { src = tbSvgUri(webTable(Object.assign({}, b, { zm: "" }), null, {})); } catch (e) { src = ""; }
+  if (!src) return Promise.resolve();
+  return new Promise(function (ok, no) { var im = new Image(); im.onload = function () { ok(im); }; im.onerror = no; im.src = src; }).then(function (im) {
+    var s = 1.25, w = Math.round((im.naturalWidth || 900) * s), hh = Math.round((im.naturalHeight || 600) * s), c = document.createElement("canvas");
+    c.width = w; c.height = hh;
+    var g = c.getContext("2d"); g.fillStyle = "#ffffff"; g.fillRect(0, 0, w, hh); g.drawImage(im, 0, 0, w, hh);
+    return uploadUri(c.toDataURL("image/png"), "圖片").then(function (r) { if (tbLpKey(b) !== key) return; b.lp = { url: r.url, fid: r.fid, fname: r.fname, ar: _yzAR_(w, hh), h: key }; });
+  }).catch(function () {});
+}
 function edDrawTodo(auto) {
   var out = [], wait = 0;
   if (!ED) return out;
   ED.chapters.forEach(function (c) { (ED.titles[c.id] || []).forEach(function (t) { (t.blocks || []).forEach(function (b) {
+    if (b.t === "table") { if (b.lp && !tbLpWant(b)) delete b.lp; if (tbLpNeed(b)) out.push(b); return; }
     if (!drDirty(b) && !drSvNeed(b)) return;
     var left = 60e3 - (Date.now() - (DRW_AT.get(b.draw) || 0));
     if (auto && DRW.act === b.draw && left > 0) { wait = Math.max(wait, left); return; }
@@ -22139,6 +22166,7 @@ function edDrawNeed() { return ED ? edDrawTodo(false).length : 0; }
 function edDrawMake(list, onStep) {
   var i = 0;
   var one = function (b) {
+    if (b.t === "table") return tbLpUp(b);
     if (!drDirty(b)) return drSvUp(b);
     var d = b.draw, key = drHash(d), key2 = drHash2(d), notes = _yzDrawNotes_(d).length > 0;
     DRW_AT.set(d, Date.now());
