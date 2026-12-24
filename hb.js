@@ -7624,7 +7624,7 @@ function webTable(b, hl, o) {
     }
     tb.appendChild(tr);
   });
-  return h("div", { class: "tscroll" + (rt ? " rtts" : "") }, [tb]);
+  return tbZoomWrap(b, h("div", { class: "tscroll" + (rt ? " rtts" : "") }, [tb]), o);
 }
 function webCellPic(P, hl, o) {
   var oh = ocrHit(P, hl), pw = +P.pw >= 10 && +P.pw < 100 ? +P.pw : 100;
@@ -14326,7 +14326,7 @@ function rteCreate(o) {
         var nr = (TB.rows || []).length, nc = 0; (TB.rows || []).forEach(function (r) { nc = Math.max(nc, (r || []).length); });
         d.appendChild(h("div", { class: "rl-tblpv" }, [typeof webTable === "function" ? webTable(TB, null) : h("span", {}, ["表格"])]));
         var eb = h("button", { class: "btn sm pri rl-tbled", type: "button", onclick: function () { if (o.tblEdit) o.tblEdit(L.tbl, function () { lines = readLines(); render(); }); } }, ["✏️ 編輯表格"]);
-        d.appendChild(h("div", { class: "rl-tblbar" }, [h("span", { class: "muted" }, ["▦ 表格　" + nc + " 欄 × " + nr + " 列（在這一塊文字裡）"]), eb, rteAlSel(TB, "表格", function () { if (o.onPics) o.onPics(); })]));
+        d.appendChild(h("div", { class: "rl-tblbar" }, [h("span", { class: "muted" }, ["▦ 表格　" + nc + " 欄 × " + nr + " 列（在這一塊文字裡）"]), eb, rteAlSel(TB, "表格", function () { if (o.onPics) o.onPics(); }), tbZmSel(TB, function () { if (o.onPics) o.onPics(); })]));
       }
       d.appendChild(h("button", { class: "rl-x", type: "button", title: "刪除這張表格", "aria-label": "刪除這張表格", onclick: function () { removeLine(d); } }, ["✕"]));
       return d;
@@ -17828,7 +17828,7 @@ function blockEditor(t, b, i) {
     body.appendChild(h("div", { class: "ed-lhrow" }, [lhSel]));
     body.appendChild(hint("選取文字 → 按最上面第二排的按鍵（粗體、顏色、大小）。整行的變化（標題、項目符號、編號、標註、分隔線…）：游標放在那一行，按對應的鍵，再按一次就取消。Enter 換行，清單會自動接下一個符號；Ctrl+Z 復原。圖片可以直接放在文字裡：游標放在那一行，按「🖼 圖片」（或把圖拖進來、Ctrl+V 貼上），圖會放在那一行下面、跟那一行一樣縮排。要做像法條那樣一層一層的編號，請用「＋階梯式內容」。"));
   } else if (b.t === "ladder") body.appendChild(ladderEditor(t, b));
-  else if (b.t === "table") { body.appendChild(h("div", { class: "ed-al" }, [rteAlSel(b, "表格", function () { changed(); })])); body.appendChild(tableEditor(b, t)); }
+  else if (b.t === "table") { body.appendChild(h("div", { class: "ed-al" }, [rteAlSel(b, "表格", function () { changed(); }), tbZmSel(b, function () { changed(); })])); body.appendChild(tableEditor(b, t)); }
   else if (b.t === "anim") body.appendChild(animEditor(t, b));
   else if (b.t === "drug") body.appendChild(drugEditor(t, b));
   else if (b.t === "link") body.appendChild(linkEditor(b));
@@ -18000,6 +18000,7 @@ function tblOf(b) {
   if (b.pics && typeof b.pics === "object" && Object.keys(b.pics).length) o.pics = JSON.parse(JSON.stringify(b.pics));
   if (b.bg && typeof b.bg === "object" && Object.keys(b.bg).length) o.bg = JSON.parse(JSON.stringify(b.bg));
   if (b.va === "m") o.va = "m";
+  if (b.zm === "a" || b.zm === "z") o.zm = b.zm;
   return o;
 }
 function toTextBlock(b) {
@@ -18700,6 +18701,48 @@ function tbAlBox(b, targets, redo) {
   });
   box.appendChild(h("span", { class: "muted" }, ["左右：先選格子再按；上下：整張表一起"]));
   return box;
+}
+var TBZ_P = ["display", "width", "height", "font-size", "font-weight", "font-style", "font-family", "color", "background-color", "text-align", "vertical-align", "line-height", "padding-top", "padding-right", "padding-bottom", "padding-left", "margin-top", "margin-right", "margin-bottom", "margin-left", "border-top", "border-right", "border-bottom", "border-left", "border-collapse", "white-space", "text-decoration-line", "text-indent", "box-sizing", "overflow-wrap", "word-break"];
+function tbSvgUri(el) {
+  var W = 900, box = h("div", { style: "position:fixed;left:-20000px;top:0;width:" + W + "px;background:#fff" }, [el]);
+  document.body.appendChild(box);
+  try {
+    var cl = el.cloneNode(true), a = [el].concat([].slice.call(el.querySelectorAll("*"))), c = [cl].concat([].slice.call(cl.querySelectorAll("*")));
+    a.forEach(function (x, i) { var cs = getComputedStyle(x), s = ""; TBZ_P.forEach(function (p) { s += p + ":" + cs.getPropertyValue(p) + ";"; }); c[i].setAttribute("style", s); c[i].removeAttribute("class"); });
+    cl.style.overflow = "visible"; cl.style.width = W + "px"; cl.style.backgroundColor = "#ffffff";
+    var H = Math.ceil(box.scrollHeight) + 4, xml = new XMLSerializer().serializeToString(cl);
+    return "data:image/svg+xml;charset=utf-8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + " " + H + '"><foreignObject x="0" y="0" width="' + W + '" height="' + H + '">' + xml + "</foreignObject></svg>");
+  } finally { if (el.parentNode === box) box.removeChild(el); document.body.removeChild(box); }
+}
+function tbZoomWrap(b, el, o) {
+  var m = b && (b.zm === "z" || b.zm === "a") ? b.zm : "";
+  if (!m || (o && o.still) || !document.body) return el;
+  if (b.pics && typeof b.pics === "object" && Object.keys(b.pics).length) return el;
+  var G = _yzTblMg_(b), rows = G ? G.rows : (b.rows || []), nc = 0, len = 0;
+  rows.forEach(function (r) { nc = Math.max(nc, (r || []).length); (r || []).forEach(function (v) { len += String(v === null || v === undefined ? "" : v).length; }); });
+  if (m === "a" && nc < 5 && rows.length < 12 && len < 900) return el;
+  var src = "";
+  try { src = tbSvgUri(el); } catch (e) { src = ""; }
+  if (!src) return el;
+  var im = h("img", { src: src, alt: "表格", draggable: "false" });
+  return zoomFig({ media: im, img: im, cap: "", label: "表格（按 ⛶ 放大看）", ico: "▦", cls: "tbzoom", still: !!(o && o.still), big: function () { return src; } });
+}
+function tbZmSel(obj, onCh) {
+  var sel = h("select", { class: "in sm rl-al", "aria-label": "網頁上這張表怎麼顯示", title: "網頁上這張表怎麼顯示（LINE 不受影響）" }, [["", "網頁：一般表格"], ["a", "網頁：太大才縮圖"], ["z", "網頁：縮圖、點了放大"]].map(function (x) { var op = h("option", { value: x[0] }, [x[1]]); if ((obj.zm || "") === x[0]) op.selected = true; return op; }));
+  ["keydown", "mousedown", "click"].forEach(function (ev) { sel.addEventListener(ev, function (e) { e.stopPropagation(); }); });
+  sel.addEventListener("change", function () { if (sel.value) obj.zm = sel.value; else delete obj.zm; if (onCh) onCh(); });
+  var all = h("button", { type: "button", class: "btn sm", title: "整本手冊每一張表格都改成這個顯示方式" }, ["全部表格都用這個"]);
+  all.addEventListener("mousedown", function (e) { e.preventDefault(); e.stopPropagation(); });
+  all.onclick = function (e) {
+    e.preventDefault(); e.stopPropagation();
+    if (typeof ED === "undefined" || !ED) return;
+    var v = sel.value, n = 0, set = function (x) { if (!x || typeof x !== "object") return; if (v) x.zm = v; else delete x.zm; n++; };
+    ED.chapters.forEach(function (c) { (ED.titles[c.id] || []).forEach(function (t) { (t.blocks || []).forEach(function (bb) { if (bb.t === "table") set(bb); if (bb.tbls && typeof bb.tbls === "object") Object.keys(bb.tbls).forEach(function (k) { set(bb.tbls[k]); }); }); }); });
+    if (onCh) onCh();
+    if (typeof markDirty === "function") markDirty();
+    toast("整本 " + n + " 張表格都改好了");
+  };
+  return h("span", { class: "tbzm" }, [sel, " ", all]);
 }
 function tableEditor(b, t) {
   var rich = tb52Ok();
