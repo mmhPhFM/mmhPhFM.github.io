@@ -7621,6 +7621,7 @@ function webTable(b, hl, o) {
       var v = r[ci] === undefined || r[ci] === null ? "" : String(r[ci]);
       var cell = h(ri === 0 && b.head !== false ? "th" : "td", at, rt ? [webText(v, hl, { pics: b.pics, cell: true, tbPics: b, onImg: o.onImg, still: o.still })] : hlNodes(v, hl));
       var bg = _yzTbBg_(b, ri, ci); if (bg) cell.style.background = bg; if (b.va === "m") cell.style.verticalAlign = "middle";
+      if (b.nw && b.nw[ri + "," + ci]) cell.style.whiteSpace = "nowrap";
       tr.appendChild(cell);
     }
     tb.appendChild(tr);
@@ -18026,6 +18027,7 @@ function tblOf(b) {
   if (tbIsRt(b)) o.rt = 1;
   if (b.pics && typeof b.pics === "object" && Object.keys(b.pics).length) o.pics = JSON.parse(JSON.stringify(b.pics));
   if (b.bg && typeof b.bg === "object" && Object.keys(b.bg).length) o.bg = JSON.parse(JSON.stringify(b.bg));
+  if (b.nw && typeof b.nw === "object" && Object.keys(b.nw).length) o.nw = JSON.parse(JSON.stringify(b.nw));
   if (b.va === "m") o.va = "m";
   if (b.zm === "a" || b.zm === "z") o.zm = b.zm;
   return o;
@@ -18575,16 +18577,18 @@ function tbReplace(b, tb) {
 }
 function tbHasAny(b) { return (b.rows || []).some(function (r) { return (r || []).some(function (v) { return String(v === null || v === undefined ? "" : v).trim(); }); }) || !!(b.bg && Object.keys(b.bg).length); }
 function tbBgMove(b, fn) {
-  if (!b.bg) return;
-  var nb = {}, n = 0;
-  Object.keys(b.bg).forEach(function (k) { var m = /^(\d+),(\d+)$/.exec(k), p = m ? fn(+m[1], +m[2]) : null; if (p) { nb[p[0] + "," + p[1]] = b.bg[k]; n++; } });
-  if (n) b.bg = nb; else delete b.bg;
+  ["bg", "nw"].forEach(function (key) {
+    if (!b[key]) return;
+    var nb = {}, n = 0;
+    Object.keys(b[key]).forEach(function (k) { var m = /^(\d+),(\d+)$/.exec(k), p = m ? fn(+m[1], +m[2]) : null; if (p) { nb[p[0] + "," + p[1]] = b[key][k]; n++; } });
+    if (n) b[key] = nb; else delete b[key];
+  });
 }
 function tbBgAt(b, r, c) { return !!(b.bg && b.bg[r + "," + c]); }
 function tbFixMg(b) {
   var G = _yzTblGrid_(b), mg = G.ps.filter(function (p) { return p.rs * p.cs > 1; }).map(function (p) { return [p.r, p.c, p.rs, p.cs]; });
   if (mg.length) b.mg = mg; else delete b.mg;
-  if (b.bg) tbBgMove(b, function (r, c) { return r < G.nr && c < G.nc && G.ps[G.at[r][c]].r === r && G.ps[G.at[r][c]].c === c ? [r, c] : null; });
+  if (b.bg || b.nw) tbBgMove(b, function (r, c) { return r < G.nr && c < G.nc && G.ps[G.at[r][c]].r === r && G.ps[G.at[r][c]].c === c ? [r, c] : null; });
   return G;
 }
 function tbPad(b) {
@@ -18719,6 +18723,17 @@ function tbAlBox(b, targets, redo) {
     bt.onclick = function () { var tg = targets(); if (!tg.length) { toast("先點一格（或按住拖過去選好幾格），再按靠左、置中、靠右"); return; } tbAlSet(b, tg, x[0]); redo(); toast("選好的 " + tg.length + " 格：字" + x[1]); };
     box.appendChild(bt);
   });
+  var nwb = h("button", { type: "button", class: "tbgsw", title: "選好的格子：字不要自動換行（欄寬會自己撐開）；再按一次取消" }, ["⟷ 不換行"]);
+  nwb.addEventListener("mousedown", function (e) { e.preventDefault(); });
+  nwb.onclick = function () {
+    var tg = targets(); if (!tg.length) { toast("先點一格（或按住拖過去選好幾格），再按不換行"); return; }
+    var all = tg.every(function (k) { return b.nw && b.nw[k]; });
+    if (!b.nw || typeof b.nw !== "object") b.nw = {};
+    tg.forEach(function (k) { if (all) delete b.nw[k]; else b.nw[k] = 1; });
+    if (!Object.keys(b.nw).length) delete b.nw;
+    redo(); toast("選好的 " + tg.length + " 格：" + (all ? "可以換行了" : "不換行"));
+  };
+  box.appendChild(nwb);
   box.appendChild(h("span", { class: "tblabel", style: "margin-left:12px" }, ["↕ 上下"]));
   [["", "靠上"], ["m", "置中"]].forEach(function (x) {
     var bt = h("button", { type: "button", class: "tbgsw" + ((b.va || "") === x[0] ? " on" : ""), title: "整張表每一格的字" + (x[0] ? "上下置中" : "靠上") }, [x[1]]);
@@ -22130,7 +22145,7 @@ function tbLpWant(b) {
   return !(nc < 5 && rows.length < 12 && len < 900);
 }
 function tbLpKey(b) {
-  var s = JSON.stringify([b.rows, b.mg, b.bg, b.w, b.va, b.al, b.head, b.rt]), x = 2166136261;
+  var s = JSON.stringify([b.rows, b.mg, b.bg, b.w, b.va, b.al, b.head, b.rt, b.nw]), x = 2166136261;
   for (var i = 0; i < s.length; i++) x = Math.imul(x ^ s.charCodeAt(i), 16777619) >>> 0;
   return x.toString(36) + s.length.toString(36);
 }
