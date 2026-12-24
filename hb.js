@@ -18716,7 +18716,7 @@ function tbSvgUri(el) {
 }
 function tbZoomWrap(b, el, o) {
   var m = b && (b.zm === "z" || b.zm === "a") ? b.zm : "";
-  if (!m || (o && o.still) || !document.body) return el;
+  if (!m || !document.body) return el;
   if (b.pics && typeof b.pics === "object" && Object.keys(b.pics).length) return el;
   var G = _yzTblMg_(b), rows = G ? G.rows : (b.rows || []), nc = 0, len = 0;
   rows.forEach(function (r) { nc = Math.max(nc, (r || []).length); (r || []).forEach(function (v) { len += String(v === null || v === undefined ? "" : v).length; }); });
