@@ -7760,6 +7760,7 @@ function webDraw(b, o) {
   var pv = o.pv && typeof drPv === "function" ? drPv(b) : null, full = pv ? pv.full : b.url, far = pv ? pv.ar : b.ar;
   var L = pv ? (pv.line ? { url: pv.line, ar: pv.lar } : null) : (b.draw && b.draw.line && b.draw.line.url ? b.draw.line : null);
   var notes = _yzDrawNotes_(b.draw), two = !!(L && notes.length);
+  if (!pv && full && b.draw && !b.draw.bg && typeof drSvg === "function") { try { var svu = function (n) { return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(drSvgDoc(drSvg(b.draw, { notes: n, crop: true, noBg: true }), 1)); }; var f2 = svu(true), l2 = L ? { url: svu(false), ar: L.ar } : null; full = f2; L = l2; } catch (e) {} }
   if (!full) return h("div", { class: "muted drwait" }, ["（繪圖還沒畫成圖片：存檔以後就會出現）"]);
   var rat = function (a) { return /^\d+:\d+$/.test(a || "") ? a.replace(":", " / ") : "auto"; };
   var arn = function (a) { var m = /^(\d+):(\d+)$/.exec(a || ""); return m && +m[2] ? (+m[1] / +m[2]).toFixed(4) : ""; };
@@ -21983,11 +21984,21 @@ function drPng(d, notes) {
     }).then(function (o) { o.lw = Math.round(r.w); o.lh = Math.round(r.h); return o; });
   });
 }
+function drSvKey(d) { return drHash(d) + (drHash2(d) || ""); }
+function drSvNeed(b) { var d = b && b.draw; if (!d || !b.url) return false; if (d.bg) return !!d.sv; return d.svh !== drSvKey(d); }
+function drSvUp(b) {
+  var d = b && b.draw;
+  if (!d) return Promise.resolve();
+  if (d.bg) { delete d.sv; delete d.svh; return Promise.resolve(); }
+  var k = drSvKey(d), svg = "";
+  try { svg = drSvgDoc(drSvg(d, { notes: true, crop: true, noBg: true }), 1); } catch (e) { return Promise.resolve(); }
+  return call("hbDrSvg", [svg], { ms: 60000 }).then(function (r) { if (r && r.ok && r.fid && drSvKey(d) === k) { d.sv = r.fid; d.svh = k; } }, function () {});
+}
 function edDrawTodo(auto) {
   var out = [], wait = 0;
   if (!ED) return out;
   ED.chapters.forEach(function (c) { (ED.titles[c.id] || []).forEach(function (t) { (t.blocks || []).forEach(function (b) {
-    if (!drDirty(b)) return;
+    if (!drDirty(b) && !drSvNeed(b)) return;
     var left = 60e3 - (Date.now() - (DRW_AT.get(b.draw) || 0));
     if (auto && DRW.act === b.draw && left > 0) { wait = Math.max(wait, left); return; }
     out.push(b);
@@ -22002,6 +22013,7 @@ function edDrawNeed() { return ED ? edDrawTodo(false).length : 0; }
 function edDrawMake(list, onStep) {
   var i = 0;
   var one = function (b) {
+    if (!drDirty(b)) return drSvUp(b);
     var d = b.draw, key = drHash(d), key2 = drHash2(d), notes = _yzDrawNotes_(d).length > 0;
     DRW_AT.set(d, Date.now());
     return drPng(d, true).then(function (p) { return uploadUri(p.uri, "圖片").then(function (r) { return { p: p, r: r }; }); }).then(function (A) {
@@ -22014,7 +22026,7 @@ function edDrawMake(list, onStep) {
       if (x.L) d.line = { url: x.L.r.url, fid: x.L.r.fid, ar: _yzAR_(x.L.p.w, x.L.p.h) }; else delete d.line;
       d.h = key;
       if (key2) d.h2 = key2; else delete d.h2;
-    });
+    }).then(function () { return drSvUp(b); });
   };
   var next = function () {
     if (i >= list.length) return Promise.resolve();
