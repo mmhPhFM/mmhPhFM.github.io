@@ -3249,6 +3249,7 @@ function _yzTable_(tb, o) {
       var bg = _yzTbBg_(tb, ri, ci), cb = { type: "box", layout: "vertical", flex: w[ci], paddingAll: tb.rt ? "6px" : "4px", contents: _yzCellNodes_(tb, r[ci], isHead, size, bg || (isHead ? "#F1F3F4" : "#FFFFFF"), o) };
       if (tb.rt) cb.spacing = "xs";
       if (bg) cb.backgroundColor = bg;
+      if (tb.va === "m") cb.justifyContent = "center";
       cells.push(cb);
     }
     if (ri > 0) rowBoxes.push({ type: "separator", color: "#CBD2DA" });
@@ -3262,7 +3263,7 @@ function _yzTableMgNode_(G, w, size, head, tb, o) {
   var sumW = function (a, b) { var s = 0; for (var c = a; c < b; c++) s += w[c] || 1; return Math.max(1, Math.round(s)); };
   var leaf = function (p) {
     var isHead = head && p.r === 0, bg = _yzTbBg_(tb, p.r, p.c) || (isHead ? "#F1F3F4" : "#FFFFFF");
-    var lf = { type: "box", layout: "vertical", paddingAll: tb && tb.rt ? "6px" : "4px", justifyContent: tb && tb.rt ? "flex-start" : "center", backgroundColor: bg,
+    var lf = { type: "box", layout: "vertical", paddingAll: tb && tb.rt ? "6px" : "4px", justifyContent: tb && tb.rt && tb.va !== "m" ? "flex-start" : "center", backgroundColor: bg,
       contents: _yzCellNodes_(tb, p.v, isHead, size, bg, o) };
     if (tb && tb.rt) lf.spacing = "xs";
     return lf;
@@ -7618,7 +7619,7 @@ function webTable(b, hl, o) {
       if (G) { var p = G.ps[G.at[ri][ci]]; if (p.r !== ri || p.c !== ci) continue; if (p.rs > 1) at.rowspan = String(p.rs); if (p.cs > 1) at.colspan = String(p.cs); }
       var v = r[ci] === undefined || r[ci] === null ? "" : String(r[ci]);
       var cell = h(ri === 0 && b.head !== false ? "th" : "td", at, rt ? [webText(v, hl, { pics: b.pics, cell: true, tbPics: b, onImg: o.onImg, still: o.still })] : hlNodes(v, hl));
-      var bg = _yzTbBg_(b, ri, ci); if (bg) cell.style.background = bg;
+      var bg = _yzTbBg_(b, ri, ci); if (bg) cell.style.background = bg; if (b.va === "m") cell.style.verticalAlign = "middle";
       tr.appendChild(cell);
     }
     tb.appendChild(tr);
@@ -17997,6 +17998,7 @@ function tblOf(b) {
   if (tbIsRt(b)) o.rt = 1;
   if (b.pics && typeof b.pics === "object" && Object.keys(b.pics).length) o.pics = JSON.parse(JSON.stringify(b.pics));
   if (b.bg && typeof b.bg === "object" && Object.keys(b.bg).length) o.bg = JSON.parse(JSON.stringify(b.bg));
+  if (b.va === "m") o.va = "m";
   return o;
 }
 function toTextBlock(b) {
@@ -18668,6 +18670,36 @@ function tbCellView(b, v) {
   else d.appendChild(document.createTextNode(String(v === null || v === undefined ? "" : v)));
   return d;
 }
+function tbAlSet(b, keys, al) {
+  tbToRt(b);
+  keys.forEach(function (k) {
+    var m = /^(\d+),(\d+)$/.exec(k), r = m ? +m[1] : -1, c = m ? +m[2] : -1;
+    if (!b.rows[r] || c < 0) return;
+    var v = b.rows[r][c];
+    b.rows[r][c] = String(v === null || v === undefined ? "" : v).split("\n").map(function (ln) {
+      if (!ln.replace(/^[ \t]+/, "")) return ln;
+      return ln.replace(/^([ \t]*)(?:\[al=[clrj]\] ?)?/, function (s, ind) { return ind + (al ? "[al=" + al + "]" : ""); });
+    }).join("\n");
+  });
+}
+function tbAlBox(b, targets, redo) {
+  var box = h("div", { class: "tb tbbg tbal", role: "group", "aria-label": "格子文字的位置" }, [h("span", { class: "tblabel" }, ["↔ 格子文字"])]);
+  [["", "靠左"], ["c", "置中"], ["r", "靠右"]].forEach(function (x) {
+    var bt = h("button", { type: "button", class: "tbgsw", title: "選好的格子裡的字" + x[1] }, [x[1]]);
+    bt.addEventListener("mousedown", function (e) { e.preventDefault(); });
+    bt.onclick = function () { var tg = targets(); if (!tg.length) { toast("先點一格（或按住拖過去選好幾格），再按靠左、置中、靠右"); return; } tbAlSet(b, tg, x[0]); redo(); toast("選好的 " + tg.length + " 格：字" + x[1]); };
+    box.appendChild(bt);
+  });
+  box.appendChild(h("span", { class: "tblabel", style: "margin-left:12px" }, ["↕ 上下"]));
+  [["", "靠上"], ["m", "置中"]].forEach(function (x) {
+    var bt = h("button", { type: "button", class: "tbgsw" + ((b.va || "") === x[0] ? " on" : ""), title: "整張表每一格的字" + (x[0] ? "上下置中" : "靠上") }, [x[1]]);
+    bt.addEventListener("mousedown", function (e) { e.preventDefault(); });
+    bt.onclick = function () { if (x[0]) b.va = x[0]; else delete b.va; redo(); };
+    box.appendChild(bt);
+  });
+  box.appendChild(h("span", { class: "muted" }, ["左右：先選格子再按；上下：整張表一起"]));
+  return box;
+}
 function tableEditor(b, t) {
   var rich = tb52Ok();
   var wrap = h("div", { class: "tbe" + (rich ? " tbe2" : "") }), warn = h("div", { class: "twarn" }), sel = null, anchor = null, drag = false, tbl = null, mgB = null, unB = null, act = null, bgBox = null;
@@ -18870,6 +18902,7 @@ function tableEditor(b, t) {
       });
       bgBox.appendChild(h("span", { class: "muted" }, ["先點一格（或按住拖過去選好幾格），再按顏色"]));
       wrap.appendChild(bgBox);
+      wrap.appendChild(tbAlBox(b, bgTargets, function () { draw(); changed(); }));
     } else bgBox = null;
     var seg = h("div", { class: "seg wseg" });
     [["auto", "欄寬：自動（建議）"], ["man", "自己調"]].forEach(function (pp) {
