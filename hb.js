@@ -18704,7 +18704,7 @@ function tbAlBox(b, targets, redo) {
 }
 var TBZ_P = ["display", "width", "height", "font-size", "font-weight", "font-style", "font-family", "color", "background-color", "text-align", "vertical-align", "line-height", "padding-top", "padding-right", "padding-bottom", "padding-left", "margin-top", "margin-right", "margin-bottom", "margin-left", "border-top", "border-right", "border-bottom", "border-left", "border-collapse", "white-space", "text-decoration-line", "text-indent", "box-sizing", "overflow-wrap", "word-break"];
 function tbSvgUri(el) {
-  var W = 900, box = h("div", { style: "position:fixed;left:-20000px;top:0;width:" + W + "px;background:#fff" }, [el]);
+  var W = 900, box = h("div", { class: "art", style: "position:fixed;left:-20000px;top:0;width:" + W + "px;background:#fff" }, [el]);
   document.body.appendChild(box);
   try {
     var cl = el.cloneNode(true), a = [el].concat([].slice.call(el.querySelectorAll("*"))), c = [cl].concat([].slice.call(cl.querySelectorAll("*")));
