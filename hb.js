@@ -7921,10 +7921,10 @@ function xlOpen(u) {
 }
 function lyDeco(el, b, L) {
   if (L.fs !== 100) { el.style.fontSize = (L.fs / 100).toFixed(2) + "em"; el.classList.add("lyfs"); }
-  if (b.t === "img" || b.t === "anim") { if (L.w < 100) { el.style.width = L.w + "%"; el.style.marginLeft = el.style.marginRight = "auto"; el.classList.add("lyw"); } if (b.t === "img" && b.draw) lyTz(el, L); return; }
-  if (b.t === "link" && el.querySelector(".xemb")) return;
+  if (b.t === "img" || b.t === "anim") { if (L.w < 100) { el.style.width = L.w + "%"; el.style.marginLeft = el.style.marginRight = "auto"; el.classList.add("lyw"); } if (b.t === "img" && b.draw) lyTz(el, L); else lyGz(el, L); return; }
+  if (b.t === "link" && el.querySelector(".xemb")) { lyGz(el, L); return; }
   lySz(el, L.sc || 100, L.w || 100);
-  if (b.t === "table" || (b.t === "img" && b.draw)) lyTz(el, L);
+  if ((b.t === "table" && tzFigOf(el)) || (b.t === "img" && b.draw)) lyTz(el, L);
   else lyGz(el, L);
   if (b.t === "drug") lyDrugN(el, L.n || 1);
 }
@@ -7970,8 +7970,8 @@ function lyTz(el, L) {
 function pbGzOk(el) {
   var b = el && el._pbB;
   if (!b || b.mgh || !bk62Sz() || (el._pbI || {}).hid || el.classList.contains("lyhd-mk")) return false;
-  if (b.t === "img" || b.t === "anim" || b.t === "table") return false;
-  return !(b.t === "link" && el.querySelector(".xemb"));
+  if (b.t === "img" && b.draw) return false;
+  return !(b.t === "table" && tzFigOf(el));
 }
 function lyGz(el, L) {
   if (!el || !el.style) return;
@@ -21489,9 +21489,10 @@ function pbPick(el, cx, cy, xe) {
             items.push(choose("嵌入框高：", [[34, "1/3 頁"], [50, "半頁"], [75, "3/4 頁"], [100, "整頁"]], h0 === undefined ? 0 : h0, function (v) { pbLyX(X, xe, "h", v); }, "pbm-xh"));
             var fk2 = _yzLinkFileKind_(X);
             if (fk2 && fk2 !== "img" && bk52Ly()) items.push(tog("▯▯ 一打開兩頁並排（藥師看的時候）", X.two === true, function (on) { pbLyTwo(X, xe, on); }, "pbm-two"));
+            if (pbGzOk(el)) items.push(pbTzNum(b));
           } else if (b.t === "img" || b.t === "anim") {
             items.push(choose("寬度：", [[30, "30%"], [50, "50%"], [70, "70%"], [100, "100%"]], lyVal(b, d, "w"), function (v) { pbLyDo(b, "w", v, "寬度 " + v + "%"); }, "pbm-w"));
-            if (b.t === "img" && b.draw && bk62Sz() && pbTzFig(el)) items.push(pbTzNum(b));
+            if ((b.t === "img" && b.draw && bk62Sz() && pbTzFig(el)) || pbGzOk(el)) items.push(pbTzNum(b));
           } else if (bk62Sz()) {
             var sc0 = lyVal(b, d, "sc"), bw0 = lyVal(b, d, "w"), SCV = [[60, "60%"], [75, "75%"], [90, "90%"], [100, "100%"], [120, "120%"]], BWV = [[50, "一半"], [67, "2/3"], [75, "3/4"], [100, "整欄"]];
             var has = function (a, v) { return a.some(function (o) { return o[0] === v; }); };
