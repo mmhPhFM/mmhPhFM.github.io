@@ -11122,7 +11122,7 @@ var LYSP_IN = ["chsec", "pgart", "art", "txtb", "xlinks"];
 function lySpMine(n) { return !!(n && n.nodeType === 1 && n.classList && (n.classList.contains("lysp-pad") || n.classList.contains("lysp-gap") || n.classList.contains("lyhd-mk"))); }
 function lySpMut(m) {
   var t = m.target;
-  if (t && t.nodeType === 1 && t.closest && t.closest(".xemb, .tbzoom")) return false;
+  if (t && t.nodeType === 1 && t.closest && t.closest(".xemb, .tbzoom, .drawfig")) return false;
   var a = Array.prototype.slice.call(m.addedNodes || []).concat(Array.prototype.slice.call(m.removedNodes || []));
   return !a.length || a.some(function (n) { return !lySpMine(n); });
 }
@@ -11151,7 +11151,7 @@ function lySpTop(el) {
 function lySpread(flow, g) {
   if (!flow) return false;
   lySpClear(flow);
-  var els = $$(".xemb.lysp, .tbzoom.lysp", flow).filter(function (e) { return !e.closest(".lysb"); });
+  var els = $$(".xemb.lysp, .tbzoom.lysp, .drawfig.lysp", flow).filter(function (e) { return !e.closest(".lysb"); });
   if (!g || !g.two || !els.length) return false;
   var doc = flow.ownerDocument, cg = 2 * g.X + g.G;
   var colAt = function (x, fr) { return Math.max(0, Math.floor((x - fr.left + 4) / g.pitch)); };
