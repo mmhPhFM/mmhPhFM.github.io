@@ -7921,7 +7921,7 @@ function xlOpen(u) {
 }
 function lyDeco(el, b, L) {
   if (L.fs !== 100) { el.style.fontSize = (L.fs / 100).toFixed(2) + "em"; el.classList.add("lyfs"); }
-  if (b.t === "img" || b.t === "anim") { if (L.w < 100) { el.style.width = L.w + "%"; el.style.marginLeft = el.style.marginRight = "auto"; el.classList.add("lyw"); } return; }
+  if (b.t === "img" || b.t === "anim") { if (L.w < 100) { el.style.width = L.w + "%"; el.style.marginLeft = el.style.marginRight = "auto"; el.classList.add("lyw"); } if (b.t === "img" && b.draw) lyTz(el, L); return; }
   if (b.t === "link" && el.querySelector(".xemb")) return;
   lySz(el, L.sc || 100, L.w || 100);
   if (b.t === "table" || (b.t === "img" && b.draw)) lyTz(el, L);
