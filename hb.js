@@ -3062,7 +3062,7 @@ function _yzTextLines0_(text, o) {
     if (L.k === "box") {
       var T = _yzRtTone_(L.tone), kids = [];
       for (j = i; j < ls.length && ls[j].k === "box" && ls[j].tone === L.tone && (ls[j].lv || 0) === (L.lv || 0); j++) { var bb = _yzRtBand_(ls[j].runs), bn = _yzCpWrap_(_yzMarkBand_(_yzRtTextNode_(ls[j].runs, { size: size, color: T.ink, band: !!bb, align: ls[j].al, cut: pad + 22 + (T.icon ? 30 : 0) }), bb), ls[j].runs, size); if (bn) kids.push(bn); }
-      if (kids.length === 1) out.push(_yzIndent_({
+      if (kids.length) out.push(_yzIndent_({
         type: "box", layout: "horizontal", spacing: "sm", backgroundColor: T.bg, borderColor: T.bd, borderWidth: "1px", cornerRadius: "8px", paddingAll: "9px",
         contents: (T.icon ? [{ type: "text", text: T.icon, size: size, flex: 0 }] : []).concat([{ type: "box", layout: "vertical", flex: 1, spacing: "xs", contents: kids }])
       }, pad));
