@@ -16338,6 +16338,7 @@ function dirtyPaint() {
   else if (ED.dirty) {
     if (AS.pause === "conflict") { txt = "⏸ 自動存檔暫停：手冊剛剛被改過（按「儲存」處理）"; cls = "warn"; }
     else if (AS.pause === "img") { txt = "⏸ 自動存檔暫停：有圖片沒放好（按「儲存」）"; cls = "warn"; }
+    else if (AS.pause === "tbl") { txt = "⏸ 表格轉成繪圖（預覽中）：看好了按「儲存」；不要的話按「放棄修改」"; cls = "warn"; }
     else if (AS.fail) txt = "● 有修改還沒存進去（等一下自動再試）";
     else txt = AS.on ? "● 有修改：停手 1.5 秒就自動儲存" : "● 有還沒儲存的修改";
     if (ED_OCR_RUN && !cls) txt += "（背景辨識圖片裡的字中…）";
@@ -17402,7 +17403,7 @@ function saveSend(force, auto, t0) {
     var still = edJson() !== sent;
     HB = r.data;
     ED.rev = HB.rev; ED.base = HB; ED.savedAt = Date.now(); ED.saveMs = Date.now() - t0;
-    var wasRestore = !!ED.restore; ED.restore = null; if (AS.pause === "restore") AS.pause = "";
+    var wasRestore = !!ED.restore; ED.restore = null; if (AS.pause === "restore") AS.pause = ""; if (AS.pause === "tbl") AS.pause = "";
     if (still) { AS.first = 0; markDirty(); if (!auto) toast("已儲存（存的時候你又改了一些，那些還沒存）"); }
     else if (auto && !wasRestore) { ED.dirty = false; AS.first = 0; dirtyPaint(); (ED.onSaved || []).forEach(function (fn) { try { fn(); } catch (x) {  } }); }
     else { edReset(); edPick(cur, mode); ED.savedAt = Date.now(); ED.saveMs = Date.now() - t0; renderEdit(); toast(wasRestore ? "✅ 已換成那一版（換之前的樣子也留了一份）" : "✅ 已儲存：LINE 和網頁都會看到新的內容"); }
@@ -17451,7 +17452,7 @@ function renderToolbar() {
   tb.appendChild(h("span", { class: "vsep" }));
   if (ED.mode === "qz") tb.appendChild(h("span", { class: "tblabel qetb" }, ["📋 問卷：用中間的「💾 儲存」（存進問卷試算表；左邊的「儲存」是手冊的）"]));
   else tb.appendChild(h("span", { class: "tblabel" }, ["新增內容"]));
-  if (ED.mode !== "qz") [["text", "＋文字"], ["ladder", "＋階梯式內容"], ["table", "＋表格"], ["box", "＋框"], ["img", "＋圖片"], ["draw", "＋繪圖"], ["link", "＋網址連結"], ["anim", "＋動畫"], ["drug", "＋藥品"]].forEach(function (x) {
+  if (ED.mode !== "qz") [["text", "＋文字"], ["ladder", "＋階梯式內容"], ["box", "＋框"], ["img", "＋圖片"], ["draw", "＋繪圖"], ["link", "＋網址連結"], ["anim", "＋動畫"], ["drug", "＋藥品"]].forEach(function (x) {
     if (x[0] === "box" && !tb52Ok()) return;
     var b = h("button", { class: "btn sm addb", "data-k": x[0], title: isT ? x[0] === "box" ? "一格的框（第 52 批）：只有一欄、整欄寬的框，裡面放一大段有格式的字、圖（像 Word 只有一格的表格）。要一格接一格往下排：按框下面的「＋列」；格子可以設底色" : x[0] === "drug" ? "從補藥神器的藥品資料庫找藥放進來（LINE 收起來、網頁直接打開；不顯示位置）" : x[0] === "draw" ? "繪圖（第 51 批：流程圖改名）：在照片上畫備註（畫筆、螢光筆、箭頭、框起來、圈起來、字加底色），也可以畫流程圖（框、箭頭、說明框）；存檔時自動畫成圖片（LINE、網頁、Word 都看得到）" : x[0] === "link" ? "網址連結（第 40 批）：放外部網站的連結（顯示的字＋網址）。讀的人點了：電腦開小視窗、手機開新分頁、LINE 用 LINE 的瀏覽器開" : (x[0] === "text" ? "新的文字塊會接在你點選的那一塊後面（沒點選就放最後面）" : "游標在文字裡的話，文字會從游標那一行切開，新的放在中間；不然接在你點選的那一塊後面") : "先在左邊選一個標題" }, [x[1], x[0] === "draw" || x[0] === "link" || x[0] === "box" ? h("span", { class: "newb" }, ["新"]) : null]);
     if (!isT) b.disabled = true;
@@ -17459,6 +17460,7 @@ function renderToolbar() {
     b.onclick = function () { addBlock(x[0]); };
     tb.appendChild(b);
   });
+  if (ED.mode !== "qz") { var oldN = edTblScanOld().n; if (oldN) { var t2d = btn("▦→✏️ 舊表格轉繪圖（" + oldN + "）", edTblToDraw, "sm"); t2d.title = "把用「＋表格」做的舊表格，全部轉成繪圖裡的表格（先轉給你看，按「儲存」才算數）"; tb.appendChild(t2d); } }
   if (ED.mode !== "qz" && ED_CLIP) {
     var pb2 = h("button", { class: "btn sm addb pstb", type: "button", title: isT ? "把複製的「" + ED_CLIP.what + "」放在你點選的那一塊後面（沒點選就放最後面）" : "先在左邊選一個標題" }, ["📌 貼上整塊（" + ED_CLIP.blocks.length + "）"]);
     if (!isT) pb2.disabled = true;
@@ -18120,6 +18122,120 @@ function edTblModal(t, b, id, done) {
   document.body.appendChild(bx);
   bx.onkeydown = function (e) { if (e.key === "Escape" && !RTE.pop) close(); };
   var f = tb52Ok() ? null : $("input", bx); if (f) try { f.focus(); } catch (e) {  }
+}
+function edTblIsBox(b) { var nc = 0; (b.rows || []).forEach(function (r) { nc = Math.max(nc, (r || []).length); }); return nc <= 1 && tbIsRt(b) && b.head === false; }
+function edTblTooBig(b) {
+  var rows = b.rows || [], nc = 0, big = false;
+  rows.forEach(function (r) { nc = Math.max(nc, (r || []).length); (r || []).forEach(function (c) { if (String(c === null || c === undefined ? "" : c).length > 1500) big = true; }); });
+  return big || rows.length > 60 || nc > 20;
+}
+function edTblTextIds(b) {
+  var out = [];
+  if (!b || b.t !== "text" || !b.tbls) return out;
+  String(b.v || "").split("\n").forEach(function (ln) { var m = /^[ 　\t]*\[tbl=([A-Za-z0-9_-]{1,20})\]/.exec(ln); if (m && b.tbls[m[1]] && !edTblIsBox(b.tbls[m[1]]) && out.indexOf(m[1]) < 0) out.push(m[1]); });
+  return out;
+}
+function edTblToT(b) {
+  var rows = b.rows && b.rows.length ? b.rows : [[""]], nr = Math.min(60, rows.length), nc = 0;
+  rows.forEach(function (r) { nc = Math.max(nc, (r || []).length); });
+  nc = Math.max(1, Math.min(20, nc));
+  var TW = 720, w = b.w && b.w.length === nc ? b.w : null, sw = 0, rt = tbIsRt(b), head = b.head !== false, FS = 16;
+  if (w) w.forEach(function (x) { sw += +x || 0; });
+  var T = { nr: nr, nc: nc, cw: [], rh: [], c: {}, bw: 1.5, bd: "#1F2328", fs: FS };
+  for (var j = 0; j < nc; j++) T.cw.push(Math.max(40, Math.round(w && sw ? TW * (+w[j] || 0) / sw : TW / nc)));
+  for (var i = 0; i < nr; i++) T.rh.push(34);
+  var mg = (b.mg || []).filter(function (m) { return m[0] < nr && m[1] < nc; }).map(function (m) { return [m[0], m[1], Math.min(m[2], nr - m[0]), Math.min(m[3], nc - m[1])]; }).filter(function (m) { return m[2] * m[3] > 1; });
+  if (mg.length) T.mg = mg;
+  var at = drTblMgAt(T), tall = [];
+  var lw = function (s) { var n = 0; for (var k = 0; k < s.length; k++) n += s.charCodeAt(k) > 0x2E7F ? 1 : 0.56; return n; };
+  var need = function (raw, wid) { var per = Math.max(1, (wid - 14) / FS), L = 0; (rt ? _yzRtPlainLines_(raw) : String(raw).split("\n")).forEach(function (ln) { L += Math.max(1, Math.ceil(lw(String(ln || "")) / per)); }); return Math.ceil(Math.max(1, L) * FS * 1.35 + 12); };
+  for (i = 0; i < nr; i++) for (j = 0; j < nc; j++) {
+    var m = at[i + "," + j]; if (m && (m[0] !== i || m[1] !== j)) continue;
+    var raw = rows[i] && rows[i][j] !== null && rows[i][j] !== undefined ? String(rows[i][j]) : "", o = {}, hd = head && i === 0;
+    var t = rt ? raw : tbPlainToMk(raw);
+    if (String(t).trim()) o.t = String(t).slice(0, 1500);
+    o.al = hd ? "c" : "l";
+    if (hd) { o.b = 1; o.bg = "#F1EDE4"; }
+    var bg = _yzTbBg_(b, i, j); if (bg) o.bg = bg;
+    T.c[i + "," + j] = o;
+    var rs = m ? m[2] : 1, cs = m ? m[3] : 1, wid = 0;
+    for (var q = j; q < j + cs; q++) wid += T.cw[q];
+    var hh = raw.trim() ? need(raw, wid) : 34;
+    if (rs === 1) T.rh[i] = Math.max(T.rh[i], hh); else tall.push([i, rs, hh]);
+  }
+  tall.forEach(function (x) { var s = 0; for (var k = x[0]; k < x[0] + x[1]; k++) s += T.rh[k]; if (x[2] > s) T.rh[x[0] + x[1] - 1] += x[2] - s; });
+  return T;
+}
+function edTblDrawBlk(b) {
+  var T = edTblToT(b), w = drTblSum(T.cw), hh = drTblSum(T.rh);
+  var d = { v: 1, W: w + 40, H: hh + 40, s: [{ id: "s1", k: "tbl", x: 20, y: 20, w: w, h: hh, v: drTblText(T), tb: T }], l: [], p: [] };
+  var o = { t: "img", url: "", fid: "", cap: "", ar: (w + 40) + ":" + (hh + 40), draw: d };
+  ["ind", "brk", "pb", "kp", "only"].forEach(function (k) { if (b[k] !== undefined) o[k] = b[k]; });
+  return o;
+}
+function edTblSplitAll(b, ids) {
+  var ls = String(b.v || "").split("\n"), out = [], buf = [];
+  var mk = function (v) {
+    var o = { t: "text", v: v };
+    if (b.lh !== undefined) o.lh = b.lh;
+    if (b.ind !== undefined) o.ind = b.ind;
+    if (b.pics) o.pics = JSON.parse(JSON.stringify(b.pics));
+    if (b.tbls) { var nt = {}; Object.keys(b.tbls).forEach(function (k) { if (ids.indexOf(k) < 0) nt[k] = JSON.parse(JSON.stringify(b.tbls[k])); }); if (Object.keys(nt).length) o.tbls = nt; }
+    return o;
+  };
+  var flush = function () { var v = buf.join("\n"); buf = []; if (v.trim()) out.push(mk(v)); };
+  ls.forEach(function (ln) {
+    var m = /^[ 　\t]*\[tbl=([A-Za-z0-9_-]{1,20})\]/.exec(ln);
+    if (m && ids.indexOf(m[1]) >= 0) { flush(); var x = edTblDrawBlk(b.tbls[m[1]]); if (b.ind !== undefined) x.ind = b.ind; out.push(x); }
+    else buf.push(ln);
+  });
+  flush();
+  if (!out.length) return null;
+  if (b.brk) out[0].brk = true;
+  if (b.pb) out[0].pb = true;
+  if (b.kp) out.forEach(function (x) { x.kp = true; });
+  if (b.only) out.forEach(function (x) { x.only = b.only; });
+  return out;
+}
+function edTblScanOld() {
+  var r = { n: 0, big: [], at: [] };
+  (ED.chapters || []).forEach(function (c, ci) {
+    (ED.titles[c.id] || []).forEach(function (t) {
+      var nm = "第" + (ci + 1) + "章「" + (t.name || "") + "」";
+      (t.blocks || []).forEach(function (b) {
+        var L = b.t === "table" ? (edTblIsBox(b) ? [] : [b]) : edTblTextIds(b).map(function (id) { return b.tbls[id]; });
+        L.forEach(function (TB) { if (edTblTooBig(TB)) r.big.push(nm); else { r.n++; if (r.at.indexOf(nm) < 0) r.at.push(nm); } });
+      });
+    });
+  });
+  return r;
+}
+function edTblToDrawGo() {
+  var done = [], n = 0;
+  (ED.chapters || []).forEach(function (c, ci) {
+    (ED.titles[c.id] || []).forEach(function (t) {
+      var nm = "第" + (ci + 1) + "章「" + (t.name || "") + "」", nb = [], hit = 0;
+      (t.blocks || []).forEach(function (b) {
+        if (b.t === "table" && !edTblIsBox(b) && !edTblTooBig(b)) { nb.push(edTblDrawBlk(b)); hit++; return; }
+        var ids = edTblTextIds(b).filter(function (id) { return !edTblTooBig(b.tbls[id]); });
+        if (ids.length) { var sp = edTblSplitAll(b, ids); if (sp) { nb = nb.concat(sp); hit += ids.length; return; } }
+        nb.push(b);
+      });
+      if (hit) { t.blocks = nb; n += hit; done.push(nm + "（" + hit + " 張）"); }
+    });
+  });
+  if (!n) { toast("沒有舊的表格要轉"); return; }
+  clearTimeout(AS.t); AS.t = null; AS.pause = "tbl";
+  renderToolbar(); renderForm(); changed();
+  modal({ title: "▦ 轉好了 " + n + " 張（還沒存）", lines: ["轉好的地方：", done.join("、"), "請到這些標題看一看：表格現在是「繪圖」，要改就按那一塊的編輯繪圖，再點表格。", "可以的話按上面的「儲存」（存的時候會順便把表格畫成圖片給 LINE 用）；不要的話按「放棄修改」，就會回到原本的樣子。"], buttons: [{ label: "知道了", cls: "sm pri" }] });
+}
+function edTblToDraw() {
+  var L = edTblScanOld();
+  if (!L.n) { toast(L.big.length ? "剩下的表格太大（超過 60 列、20 欄或一格超過 1500 字），不能轉" : "沒有舊的表格要轉"); return; }
+  var ln = ["找到 " + L.n + " 張用「＋表格」做的舊表格：", L.at.join("、")];
+  if (L.big.length) ln.push("另外 " + L.big.length + " 張太大不能轉（照舊留著）：" + L.big.join("、"));
+  ln.push("按「開始轉」只會在畫面上轉好給你看，自動存檔先暫停；看過可以再按「儲存」，不要就按「放棄修改」。", "「＋框」（一格的框）不會轉，照舊。");
+  modal({ title: "▦ 舊表格轉成繪圖表格", lines: ln, buttons: [{ label: "開始轉", cls: "sm pri", fn: edTblToDrawGo }, { label: "先不要", cls: "sm" }] });
 }
 function edTblSplit(t, b, id) {
   var bi = t.blocks.indexOf(b), TB = b.tbls && b.tbls[id];
