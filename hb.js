@@ -10312,7 +10312,9 @@ function xzSet(Z, z, px, py) {
     var r = Z.im.getBoundingClientRect();
     if (r.width < 8 || r.height < 8) return;
     Z.fw = r.width; Z.fh = r.height;
-    v.style.width = r.width.toFixed(2) + "px"; v.style.height = r.height.toFixed(2) + "px";
+    Z.vs = { w: v.style.getPropertyValue("width"), wp: v.style.getPropertyPriority("width"), h: v.style.getPropertyValue("height"), hp: v.style.getPropertyPriority("height") };
+    var vw0 = Math.min(r.width, v.clientWidth || r.width), vh0 = Math.min(r.height, v.clientHeight || r.height);
+    v.style.setProperty("width", vw0.toFixed(2) + "px", Z.vs.wp); v.style.setProperty("height", vh0.toFixed(2) + "px", Z.vs.hp);
     Z.fig.classList.add("zoomed");
   }
   var cw = v.clientWidth, ch = v.clientHeight;
@@ -10333,7 +10335,10 @@ function xzReset(Z) {
   Z.z = 1;
   Z.fig.classList.remove("zoomed");
   ["width", "height", "max-width", "max-height", "aspect-ratio"].forEach(function (k) { Z.im.style.removeProperty(k); });
-  Z.v.style.width = ""; Z.v.style.height = "";
+  var vs = Z.vs || {};
+  if (vs.w) Z.v.style.setProperty("width", vs.w, vs.wp || ""); else Z.v.style.removeProperty("width");
+  if (vs.h) Z.v.style.setProperty("height", vs.h, vs.hp || ""); else Z.v.style.removeProperty("height");
+  Z.vs = null;
   Z.v.scrollLeft = 0; Z.v.scrollTop = 0;
   xzPaint(Z);
 }
