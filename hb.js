@@ -17552,7 +17552,7 @@ function renderToolbar() {
   tb.appendChild(h("span", { class: "vsep" }));
   if (ED.mode === "qz") tb.appendChild(h("span", { class: "tblabel qetb" }, ["📋 問卷：用中間的「💾 儲存」（存進問卷試算表；左邊的「儲存」是手冊的）"]));
   else tb.appendChild(h("span", { class: "tblabel" }, ["新增內容"]));
-  if (ED.mode !== "qz") [["text", "＋文字"], ["ladder", "＋階梯式內容"], ["box", "＋框"], ["img", "＋圖片"], ["draw", "＋繪圖"], ["link", "＋網址連結"], ["anim", "＋動畫"], ["drug", "＋藥品"]].forEach(function (x) {
+  if (ED.mode !== "qz") [["text", "＋文字"], ["ladder", "＋階梯式內容"], ["img", "＋圖片"], ["draw", "＋繪圖"], ["link", "＋網址連結"], ["anim", "＋動畫"], ["drug", "＋藥品"]].forEach(function (x) {
     if (x[0] === "box" && !tb52Ok()) return;
     var b = h("button", { class: "btn sm addb", "data-k": x[0], title: isT ? x[0] === "box" ? "一格的框：直接做成繪圖表格（一欄、整欄寬）；要一格接一格往下排：按表格下面的「＋ 列」；格子可以設底色、字可以設格式（圖片請用「＋圖片」或「＋繪圖」）" : x[0] === "drug" ? "從補藥神器的藥品資料庫找藥放進來（LINE 收起來、網頁直接打開；不顯示位置）" : x[0] === "draw" ? "繪圖（第 51 批：流程圖改名）：在照片上畫備註（畫筆、螢光筆、箭頭、框起來、圈起來、字加底色），也可以畫流程圖（框、箭頭、說明框）；存檔時自動畫成圖片（LINE、網頁、Word 都看得到）" : x[0] === "link" ? "網址連結（第 40 批）：放外部網站的連結（顯示的字＋網址）。讀的人點了：電腦開小視窗、手機開新分頁、LINE 用 LINE 的瀏覽器開" : (x[0] === "text" ? "新的文字塊會接在你點選的那一塊後面（沒點選就放最後面）" : "游標在文字裡的話，文字會從游標那一行切開，新的放在中間；不然接在你點選的那一塊後面") : "先在左邊選一個標題" }, [x[1], x[0] === "draw" || x[0] === "link" || x[0] === "box" ? h("span", { class: "newb" }, ["新"]) : null]);
     if (!isT) b.disabled = true;
