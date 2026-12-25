@@ -7915,7 +7915,7 @@ function lyDeco(el, b, L) {
   if (b.t === "img" || b.t === "anim") { if (L.w < 100) { el.style.width = L.w + "%"; el.style.marginLeft = el.style.marginRight = "auto"; el.classList.add("lyw"); } return; }
   if (b.t === "link" && el.querySelector(".xemb")) return;
   lySz(el, L.sc || 100, L.w || 100);
-  if (b.t === "table") lyTz(el, L);
+  if (b.t === "table" || (b.t === "img" && b.draw)) lyTz(el, L);
   if (b.t === "drug") lyDrugN(el, L.n || 1);
 }
 function lySz(el, sc, w) {
@@ -7925,9 +7925,16 @@ function lySz(el, sc, w) {
   if (vw < 100) { el.style.width = vw + "%"; el.style.marginRight = "auto"; if (!ind) el.style.marginLeft = "auto"; el.classList.add("lyw"); }
   else if (el.classList.contains("lyw")) { el.style.width = ""; el.style.marginRight = ""; if (!ind) el.style.marginLeft = ""; el.classList.remove("lyw"); }
 }
+function tzFigOf(el) {
+  if (!el || !el.matches) return null;
+  var f = el.matches("figure.tbzoom, figure.drawfig") ? el : el.querySelector("figure.tbzoom, figure.drawfig");
+  if (!f) return null;
+  if (!f._tbIm && f.classList.contains("drawfig")) { var im = f.querySelector(".xp-v img") || f.querySelector("img"); if (im) { f._tbIm = im; f._tbSrc = im.getAttribute("src") || ""; } }
+  return f._tbIm ? f : null;
+}
 function lyTz(el, L) {
-  var f = el && el.matches && el.matches("figure.tbzoom") ? el : el && el.querySelector && el.querySelector("figure.tbzoom");
-  if (!f || !f._tbIm) return;
+  var f = tzFigOf(el);
+  if (!f) return;
   var v = f.querySelector(".xp-v"), im = f._tbIm, src = f._tbSrc || "";
   if (!v) return;
   var sp = L.tsp === 1, tw = sp ? 100 : Math.max(15, Math.min(100, L.tw || 100)), th = L.th || 0, tf = L.tf || 0, tx = sp ? 0 : Math.max(0, Math.min(100 - tw, L.tx || 0));
@@ -21663,9 +21670,8 @@ function pbVisRects(el) {
 }
 function pbTzFig(el) {
   var b = el && el._pbB;
-  if (!b || b.t !== "table" || !bk62Sz() || b.mgh || (el._pbI || {}).hid) return null;
-  var f = el.matches("figure.tbzoom") ? el : el.querySelector("figure.tbzoom");
-  return f && f._tbIm ? f : null;
+  if (!b || !(b.t === "table" || (b.t === "img" && b.draw)) || !bk62Sz() || b.mgh || (el._pbI || {}).hid) return null;
+  return tzFigOf(el);
 }
 function pbTzHandles(el, f) {
   var d = PBV.doc, L = PBV.cvl, fr = PBV.flow.getBoundingClientRect(), r = f.getBoundingClientRect();
@@ -21723,7 +21729,7 @@ function pbDragStart(e, el, kind) {
     D.st = { z: el.style.zoom, w: el.style.width, ml: el.style.marginLeft, mr: el.style.marginRight, lw: el.classList.contains("lyw"), lc: el.classList.contains("lysc") };
   }
   if (kind === "tz") {
-    var dz = pbLy(), bz = el._pbB, fz = el.matches("figure.tbzoom") ? el : el.querySelector("figure.tbzoom"), vz = fz ? fz.querySelector(".xp-v") : null;
+    var dz = pbLy(), bz = el._pbB, fz = tzFigOf(el), vz = fz ? fz.querySelector(".xp-v") : null;
     D.dir = PBV.tzDir || "se";
     D.L0 = { tw: lyVal(bz, dz, "tw"), tx: lyVal(bz, dz, "tx"), th: lyVal(bz, dz, "th"), tf: lyVal(bz, dz, "tf"), tsp: lyVal(bz, dz, "tsp") };
     D.base = fz ? pbBaseW(fz) : Math.max(40, PBV.g.fw); D.ph = Math.max(80, PBV.g.fh - 28);
