@@ -2,7 +2,7 @@
 // 只處理「這個網站自己的檔案」；別的網址一律不管。
 "use strict";
 
-var HB_VERSION = "d6481f7f15";
+var HB_VERSION = "89165e966f";
 var HB_CACHE_NAME = "hb-" + HB_VERSION;
 var HB_ASSET_FILES = ["hb.css?v=" + HB_VERSION, "hb3d.js?v=" + HB_VERSION, "hb.js?v=" + HB_VERSION];
 var HB_PAGE_FILES = ["hb.html", "index.html"];
@@ -83,6 +83,7 @@ self.addEventListener("fetch", function (event) {
     else if (name === "") event.respondWith(hbNetworkFirst(request, 4000, "index.html"));
     return;
   }
-  if (HB_ASSET_FILES.indexOf(path) >= 0 || HB_LATER_FILES.indexOf(name) >= 0) { event.respondWith(hbCacheFirst(request)); return; }
+  if (name === "hb.js" || name === "hb.css" || name === "hb3d.js") { event.respondWith(hbNetworkFirst(request, 8000)); return; }
+  if (HB_LATER_FILES.indexOf(name) >= 0) { event.respondWith(hbCacheFirst(request)); return; }
   if (HB_SETTING_FILES.indexOf(name) >= 0) { event.respondWith(hbNetworkFirst(request, 3000)); return; }
 });
