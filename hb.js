@@ -22487,6 +22487,9 @@ var DR_TBL_TPL = [
   ["左邊標題（項目＋說明）", '<table><colgroup><col width="150"><col width="420"></colgroup><tr><td align="center" style="background:#F1EDE4"><b>項目</b></td><td align="center" style="background:#F1EDE4"><b>說明</b></td></tr><tr><td align="center"><b>上班時段</b></td><td></td></tr><tr><td align="center"><b>上班位置</b></td><td></td></tr><tr><td align="center"><b>補休方式</b></td><td></td></tr><tr><td colspan="2">備註：</td></tr></table>']
 ];
 function drTblSum(a) { var s = 0; (a || []).forEach(function (v) { s += +v || 0; }); return s; }
+function drTblBox() {
+  return { nr: 2, nc: 1, cw: [900], rh: [60, 60], c: {}, bw: 1.5, bd: "#1F2328", fs: 16 };
+}
 function drTblNew(nr, nc) {
   var T = { nr: nr, nc: nc, cw: [], rh: [], c: {}, bw: 1.5, bd: "#1F2328", fs: 16 };
   for (var j = 0; j < nc; j++) T.cw.push(nc > 6 ? 90 : 120);
@@ -22725,6 +22728,7 @@ function drTblPop(anchor, o) {
   var b = function (t, fn) { var x = h("button", { type: "button" }, [t]); x.onclick = fn; pop.appendChild(x); };
   b("📋 從 Word／Excel 貼上", function () { close(); drTblPasteBox(o.add); });
   b("📷 從照片變表格", function () { file.click(); });
+  b("▭ 一格的框（一欄、往下加格子）", function () { close(); o.add(drTblBox()); });
   pop.appendChild(h("div", { style: "margin-top:8px;font-weight:700" }, ["📑 範本"]));
   DR_TBL_TPL.forEach(function (x) { b(x[0], function () { close(); var T = drTblFromHtml(x[1]); if (T) { T.fs = 16; o.add(T); } }); });
   pop.appendChild(file);
@@ -23116,6 +23120,7 @@ function drTblEditor(T0, o) {
     mk("⊞ 合併", "合併選好的格子", function () { merge(); render(); }), mk("⊟ 拆開", "拆開合併的格子", function () { split(); render(); }),
     mk("↔ 平均欄寬", "每一欄一樣寬", function () { snap(); var s = drTblSum(T.cw); T.cw = T.cw.map(function () { return Math.round(s / T.nc); }); render(); })].forEach(function (x) { bar.appendChild(x); });
   render();
+  root.appendChild(h("div", { class: "dtb-addrow" }, [mk("＋ 列", "在最下面加一列（一格的框＝往下加一格）", function () { addRow(T.nr); render(); })]));
   return { el: root, close: function () { closeMenu(); var c2 = cur; cur = null; if (c2 && typeof RTE !== "undefined" && RTE.cur === c2.rte) { RTE.cur = null; if (typeof rteBarSync === "function") rteBarSync(); } clearTimeout(tm); emit(); } };
 }
 function drawEditor(t, b) {
