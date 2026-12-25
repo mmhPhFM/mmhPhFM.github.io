@@ -2682,3 +2682,5 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .drawfig.fitw .xp-v{max-height:calc(var(--fh,80vh) - 170px);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
 .drawfig.fitw img,.rbk-flow figure.xpic.drawfig.fitw img{max-height:none!important}
 .xp-b.xp-fw{width:auto;padding:0 8px;white-space:nowrap}
+.rbk-flow figure.xpic.drawfig.lysp-on .xp-v{max-height:calc(var(--fh,80vh) - 170px);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
+.rbk-flow figure.xpic.drawfig.lysp-on.zoomed .xp-v{overflow:auto}
