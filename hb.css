@@ -328,6 +328,10 @@ figure.anim figcaption{font-size:13px;color:var(--ink2);margin-top:4px}
 .art .rt-box.rows .rt-bl+.rt-bl::before{content:"";position:absolute;left:-36px;right:-11px;top:0;border-top:1px solid var(--bd)}
 .art .rt-box.rows.noic{padding-left:11px}
 .art .rt-box.rows.noic .rt-bl+.rt-bl::before{left:-11px}
+.art .rt-box.rows{display:flex;padding:9px 11px}
+.art .rt-box.rows .rt-ic{position:static}
+.art .rt-box.rows .rt-bl{margin:2px 0;padding:0}
+.art .rt-box.rows .rt-bl+.rt-bl::before{display:none}
 .art .rt-quote{border-left:3px solid #B8C2CC;padding:1px 0 1px 11px;margin:8px 0;color:#4A5565}
 .art .rt-go{display:flex;gap:8px;align-items:baseline;background:#F1F7F6;border-radius:8px;padding:8px 11px;margin:8px 0;color:var(--accent);text-decoration:none;cursor:pointer}
 .art .rt-go b{flex:1;min-width:0}
