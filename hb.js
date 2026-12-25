@@ -21461,12 +21461,14 @@ function pbPick(el, cx, cy, xe) {
             if (fk2 && fk2 !== "img" && bk52Ly()) items.push(tog("▯▯ 一打開兩頁並排（藥師看的時候）", X.two === true, function (on) { pbLyTwo(X, xe, on); }, "pbm-two"));
           } else if (b.t === "img" || b.t === "anim") {
             items.push(choose("寬度：", [[30, "30%"], [50, "50%"], [70, "70%"], [100, "100%"]], lyVal(b, d, "w"), function (v) { pbLyDo(b, "w", v, "寬度 " + v + "%"); }, "pbm-w"));
+            if (b.t === "img" && b.draw && bk62Sz() && pbTzFig(el)) items.push(pbTzNum(b));
           } else if (bk62Sz()) {
             var sc0 = lyVal(b, d, "sc"), bw0 = lyVal(b, d, "w"), SCV = [[60, "60%"], [75, "75%"], [90, "90%"], [100, "100%"], [120, "120%"]], BWV = [[50, "一半"], [67, "2/3"], [75, "3/4"], [100, "整欄"]];
             var has = function (a, v) { return a.some(function (o) { return o[0] === v; }); };
             items.push(choose("整塊大小（字、圖一起）" + (has(SCV, sc0) ? "" : "，現在 " + sc0 + "%") + "：", SCV, sc0, function (v) { pbLyDo(b, "sc", v, "整塊大小 " + v + "%（字、圖一起）"); }, "pbm-sc"));
             items.push(choose("寬度（字的大小不變）" + (has(BWV, bw0) ? "" : "，現在 " + bw0 + "%") + "：", BWV, bw0, function (v) { pbLyDo(b, "w", v, "寬度 " + (v === 100 ? "整欄" : v + "%") + "（字的大小不變）"); }, "pbm-bw"));
             if (b.t === "table" && (el.matches("figure.tbzoom") || el.querySelector("figure.tbzoom"))) items.push(choose("表格縮圖：框裡的表格（框拉高以後）：", [[0, "等比例放中間"], [1, "跟著框拉扁拉長"], [2, "大小不變、可捲動"]], lyVal(b, d, "tf"), function (v) { pbLyDo(b, "tf", v, ["表格等比例放中間", "表格跟著框拉扁拉長", "表格大小不變、框可捲動"][v] || ""); }, "pbm-tf"));
+            if (b.t === "table" && pbTzFig(el)) items.push(pbTzNum(b));
             if (b.t === "drug") {
               var nd = (b.items || []).filter(function (x) { return x && x.code; }).length;
               if (nd >= 2) items.push(choose("一排放幾張：", [[1, "1 張"], [2, "2 張"], [3, "3 張"]], lyVal(b, d, "n"), function (v) { pbLyDo(b, "n", v, "藥品卡片一排 " + v + " 張"); }, "pbm-dn"));
@@ -21533,6 +21535,24 @@ function pbAfter(el, msg) {
   pbGo(pbCol(el));
   pbFlash(el);
   toast(pbMsg(msg));
+}
+function pbTzNum(b) {
+  var d = pbLy(), sp = lyVal(b, d, "tsp") === 1, tw0 = sp ? 100 : (lyVal(b, d, "tw") || 100), th0 = lyVal(b, d, "th") || 0;
+  var mk = function (v, lab, mn) { return h("input", { type: "number", class: "in pbm-num", min: String(mn), max: "100", step: "5", value: String(v), inputmode: "numeric", "aria-label": lab }); };
+  var iw = mk(tw0, "框的寬（%）", 15), ih = mk(th0, "框的高（% 頁，0＝自動）", 0);
+  var go = function () {
+    if (!b || !pbOwner(b)) { pbStale(); return; }
+    var w = Math.round(+iw.value), hh = Math.round(+ih.value);
+    if (!isFinite(w) || !isFinite(hh) || String(iw.value).trim() === "" || String(ih.value).trim() === "") { toast("寬、高都要打數字"); return; }
+    w = Math.max(15, Math.min(100, w)); hh = hh <= 0 ? 0 : Math.max(15, Math.min(100, hh));
+    var keepSp = sp && w >= 100;
+    lySet(b, d, "tsp", keepSp ? 1 : 0); lySet(b, d, "tw", w);
+    if (!keepSp && (lyVal(b, d, "tx") || 0) + w > 100) lySet(b, d, "tx", Math.max(0, 100 - w));
+    lySet(b, d, "th", hh);
+    pbChanged(); pbRefresh({ b: b }); toast(pbMsg("框的大小：" + (keepSp ? "↔ 跨兩頁" : "寬 " + w + "%") + "、高 " + (hh ? hh + "% 頁" : "自動")));
+  };
+  [iw, ih].forEach(function (x) { x.addEventListener("keydown", function (e) { e.stopPropagation(); if (e.key === "Enter") { e.preventDefault(); go(); } }); x.addEventListener("keyup", function (e) { e.stopPropagation(); }); });
+  return h("div", { class: "pbm-r pbm-tzn", role: "group", "aria-label": "框的大小（打數字）" }, [h("span", { class: "pbm-l" }, ["框的大小（打數字）：寬"]), iw, h("span", { class: "pbm-l" }, ["%　高"]), ih, h("span", { class: "pbm-l" }, ["% 頁"]), h("button", { type: "button", class: "btn sm pbm-v", onclick: go }, ["套用"]), h("div", { class: "pbm-n", style: "flex-basis:100%" }, [sp ? "現在跨兩頁：寬打 100 維持跨頁、打小一點就取消跨頁；高打 0＝自動。打完按「套用」或 Enter" : "寬 15～100（% 欄寬）；高 15～100（% 頁），0＝自動。打完按「套用」或 Enter"])]);
 }
 function pbLyDo(b, k, v, msg) {
   if (!b || !pbOwner(b)) { pbStale(); return; }
