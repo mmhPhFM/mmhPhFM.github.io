@@ -2169,6 +2169,7 @@ body:has(.pg>.mq.mqb) .lgnote{bottom:calc(var(--mqh, 34px) + 58px + env(safe-are
 .pbmenu .pbm-r .btn.pbm-v.on{background:#13312F;color:#fff;border-color:#13312F}
 .pbmenu .pbm-fv{min-width:4.2ch;text-align:center;font-variant-numeric:tabular-nums;font-size:13px}
 .pbmenu .pbm-num{width:64px;min-width:0;padding:3px 6px;font-size:13px}
+.dtb-addrow{margin-top:6px}
 .pbmenu .pbm-sb.on{background:#ECFDF5;border-color:#059669;color:#065F46}
 .pbmk .tg.c{background:#13312F;transform:translateY(-100%)}
 .pbmk .sbx{border:2px dashed #059669;border-radius:8px}
