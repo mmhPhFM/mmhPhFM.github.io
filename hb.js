@@ -3526,22 +3526,40 @@ function _yzPageQuery_(q) {
 }
 
 function _yzNoteHas_(note) { return !!String(note === null || note === undefined ? "" : note).replace(/[\u200B-\u200D\u2060\uFEFF]/g, "").trim(); }
-function _yzNote_(note, page) {
+function _yzRvList_(v) {
+  var out = [];
+  (Array.isArray(v) ? v : []).slice(0, 40).forEach(function (x) {
+    if (!x || typeof x !== "object") return;
+    var d = String(x.d || ""), k = x.k === "修訂" ? "修訂" : x.k === "增修" ? "增修" : "";
+    if (!/^(19|20)\d\d\.(0[1-9]|1[0-2])$/.test(d) || !k) return;
+    out.push({ d: d, k: k });
+  });
+  return out;
+}
+function _yzNote_(note, page, rvs) {
   var lines = _yzNoteHas_(note) ? _yzTextLines_(note, { size: "xs", color: "#5B4300", markColor: "#8A6D00", plain: true }) : [];
   var gap = function (n) { return n && n.type === "separator" && n.color === "#FFFFFF"; };
   while (lines.length && gap(lines[0])) lines.shift();
   while (lines.length && gap(lines[lines.length - 1])) lines.pop();
-  var pg = _yzPageText_(page);
-  if (!lines.length && !pg) return null;
+  var pg = _yzPageText_(page), rv = _yzRvList_(rvs);
+  if (!lines.length && !pg && !rv.length) return null;
   var chip = pg ? {
     type: "box", layout: "vertical", backgroundColor: YZ_PG_BG, borderColor: YZ_PG_BD, borderWidth: "1px", cornerRadius: "8px", paddingAll: "6px",
     contents: [{ type: "text", size: "xs", wrap: true, contents: [
       { type: "span", text: "📖 藥戰手冊頁數　", color: YZ_PG_INK }, { type: "span", text: pg, weight: "bold", color: YZ_PG_STRONG }
     ] }]
   } : null;
-  if (!lines.length) return chip;
+  var rvChip = null;
+  if (rv.length) {
+    var n = Math.ceil(rv.length / 2), rows = [{ type: "text", text: "📝 修訂紀錄", size: "xs", color: YZ_PG_INK }];
+    var cell = function (x) { return x ? { type: "text", size: "xs", flex: 1, wrap: true, contents: [{ type: "span", text: x.d + " ", color: YZ_PG_INK }, { type: "span", text: x.k, weight: "bold", color: YZ_PG_STRONG }] } : { type: "text", text: " ", size: "xs", flex: 1 }; };
+    for (var i = 0; i < n; i++) rows.push({ type: "box", layout: "horizontal", spacing: "sm", contents: [cell(rv[i]), cell(rv[i + n])] });
+    rvChip = { type: "box", layout: "vertical", spacing: "xs", backgroundColor: YZ_PG_BG, borderColor: YZ_PG_BD, borderWidth: "1px", cornerRadius: "8px", paddingAll: "6px", contents: rows };
+  }
+  var chips = [chip, rvChip].filter(Boolean);
+  if (!lines.length) return chips.length === 1 ? chips[0] : { type: "box", layout: "vertical", spacing: "sm", contents: chips };
   var c = [{ type: "text", text: "備註", size: "xxs", weight: "bold", color: "#8A6D00" }].concat(lines);
-  if (chip) c.push({ type: "text", text: " ", size: "xs", wrap: true }, chip);
+  if (chips.length) { c.push({ type: "text", text: " ", size: "xs", wrap: true }); chips.forEach(function (x) { c.push(x); }); }
   return { type: "box", layout: "vertical", spacing: "xs", backgroundColor: "#FFF8E1", cornerRadius: "8px", paddingAll: "8px", contents: c };
 }
 
@@ -4458,7 +4476,7 @@ function _yzBlockNodes_(b, act, bs, ctx) {
 function _yzContentBubble_(ch, ti, nodes, note, o) {
   o = o || {};
   var body = nodes.slice();
-  if (o.noteOn === undefined ? !!note : o.noteOn) { var n = _yzNote_(note, ti.page); if (n) body.push(n); }
+  if (o.noteOn === undefined ? !!note : o.noteOn) { var n = _yzNote_(note, ti.page, ti.rv); if (n) body.push(n); }
   var nav = [];
   if (o.prev) nav.push({ type: "button", style: "secondary", height: "sm", flex: 1, action: _yzPB_(o.prev, "‹ 上一個") });
   if (o.next) nav.push({ type: "button", style: "secondary", height: "sm", flex: 1, action: _yzPB_(o.next, "下一個 ›") });
@@ -4496,7 +4514,7 @@ function _yzContentBubbles_(ch, ti, blocks, note, o) {
   var pact = function (b, id, tid, s) { return _yzPB_("yz=img&t=" + ti.id + "&i=" + (b.i === undefined ? 0 : b.i) + "&p=" + id + (tid ? "&tb=" + tid : "") + (s > 0 ? "&s=" + s : ""), "看大圖"); };
   var segs = [{ nodes: [] }], used = { n: 0 };
   var cur = function () { return segs[segs.length - 1]; };
-  var hasNote = !!_yzNote_(note, ti.page);
+  var hasNote = !!_yzNote_(note, ti.page, ti.rv);
   var probe = function (nodes, last) { return _yzBytes_(_yzContentBubble_(ch, ti, nodes, note, { size: o.size, dev: o.dev, editUrl: o.editUrl, prev: o.prev, next: o.next, parts: 9, part: 9, noteOn: !!last, back: last ? back : null, path: o.path })); };
   var bs = o.size || ti.size || "giga";
   var goFn = o.hb ? function (id) { return _yzGoTarget_(o.hb, id, ch.id); } : null;
@@ -8006,10 +8024,47 @@ function webArticle(ch, t, o) {
     var nb = h("div", { class: "note" }, [h("b", { class: "nl" }, ["備註"])]);
     nb.appendChild(webText(nt, o.hl, { plain: true }));
     if (pgEl) nb.appendChild(pgEl);
+    var rvL = _yzRvList_(t.rv); if (rvL.length) nb.appendChild(rvView(rvL, true));
     a.appendChild(nb);
-  } else if (pgEl) a.appendChild(pgEl);
+  } else { if (pgEl) a.appendChild(pgEl); var rvL2 = _yzRvList_(t.rv); if (rvL2.length) a.appendChild(rvView(rvL2, !!pgEl)); }
   if (YZ_CFG.footer) a.appendChild(h("div", { class: "foot" }, [YZ_NOTICE]));
   return a;
+}
+function rvView(L, gap) {
+  var n = Math.ceil(L.length / 2), g = h("div", { style: "display:grid;grid-template-columns:1fr 1fr;column-gap:14px;row-gap:1px;margin-top:3px;font-variant-numeric:tabular-nums" });
+  for (var i = 0; i < n; i++) [i, i + n].forEach(function (k) { var x = L[k]; g.appendChild(x ? h("div", {}, [x.d + " ", h("b", {}, [x.k])]) : h("div")); });
+  return h("div", { class: "pgline" + (gap ? " gap" : " solo") }, [h("span", { class: "pgtag", style: "display:block" }, [h("span", {}, ["📝 修訂紀錄"]), g])]);
+}
+function rvEditor(t) {
+  var box = h("div", { class: "pgbox" }), list = h("div", { style: "display:flex;flex-direction:column;gap:6px;margin:6px 0" });
+  var now = new Date(), Y = [];
+  for (var y = now.getFullYear() + 1; y >= 1990; y--) Y.push(String(y));
+  var put = function () { if (Array.isArray(t.rv) && !t.rv.length) delete t.rv; changed(); };
+  var draw = function () {
+    list.innerHTML = "";
+    var L = Array.isArray(t.rv) ? t.rv : [];
+    if (!L.length) list.appendChild(h("div", { class: "muted" }, ["還沒有修訂紀錄（不填，就不會顯示這個小框）"]));
+    L.forEach(function (x, i) {
+      var p = String(x.d || "").split("."), ys = h("select", { class: "in", "aria-label": "第 " + (i + 1) + " 筆的年", style: "width:auto" }), ms = h("select", { class: "in", "aria-label": "第 " + (i + 1) + " 筆的月", style: "width:auto" });
+      Y.forEach(function (v) { ys.appendChild(h("option", { value: v }, [v + " 年"])); });
+      for (var m = 1; m <= 12; m++) { var mm = ("0" + m).slice(-2); ms.appendChild(h("option", { value: mm }, [m + " 月"])); }
+      ys.value = Y.indexOf(p[0]) >= 0 ? p[0] : String(now.getFullYear()); ms.value = /^(0[1-9]|1[0-2])$/.test(p[1] || "") ? p[1] : "01";
+      var upd = function () { x.d = ys.value + "." + ms.value; put(); };
+      ys.onchange = upd; ms.onchange = upd;
+      var seg = h("span", { class: "seg", style: "display:inline-flex" });
+      ["修訂", "增修"].forEach(function (k) { var b = h("button", { type: "button", class: "btn sm" + (x.k === k ? " on pri" : "") }, [k]); b.onclick = function () { x.k = k; put(); draw(); }; seg.appendChild(b); });
+      var del = btn("🗑", function () { t.rv.splice(i, 1); put(); draw(); }, "sm bad"); del.title = "刪掉這一筆";
+      list.appendChild(h("div", { style: "display:flex;gap:6px;align-items:center;flex-wrap:wrap" }, [h("span", { class: "muted", style: "width:22px" }, [String(i + 1)]), ys, ms, seg, del]));
+    });
+  };
+  var add = btn("＋ 加一筆", function () { if (!Array.isArray(t.rv)) t.rv = []; if (t.rv.length >= 40) { toast("最多 40 筆"); return; } t.rv.push({ d: now.getFullYear() + "." + ("0" + (now.getMonth() + 1)).slice(-2), k: "增修" }); put(); draw(); }, "sm");
+  var srt = btn("↕ 照日期排好", function () { if (!Array.isArray(t.rv)) return; t.rv.sort(function (a, b) { return String(a.d).localeCompare(String(b.d)); }); put(); draw(); }, "sm");
+  box.appendChild(h("div", { class: "lbl", style: "margin-top:6px" }, ["📝 修訂紀錄", h("span", { class: "tag warn", style: "margin-left:6px" }, ["備註裡新增的欄位"])]));
+  box.appendChild(list);
+  box.appendChild(h("div", { style: "display:flex;gap:8px;flex-wrap:wrap" }, [add, srt]));
+  box.appendChild(hint("每一筆選「年」「月」，再選「修訂」或「增修」。LINE 卡片、網頁的備註框會排成兩欄顯示。"));
+  draw();
+  return box;
 }
 function webSpotTag(s, cat, ghost) {
   var kids = [];
@@ -17624,6 +17679,7 @@ function renderTitleForm(f, t, ch) {
     h("div", { style: "display:flex;gap:10px;align-items:center;flex-wrap:wrap" }, [pgIn, pgOut]),
     hint("這一段對應紙本「藥戰手冊」的第幾頁。LINE 卡片、網頁的備註框、搜尋結果都會帶出來；也可以在 LINE 打「第14頁」反過來找。")
   ]));
+  f.appendChild(rvEditor(t));
 
   f.appendChild(lbl("七", "🔗 連結（互相連結：A 連到 B，B 那一頁最下面也會自動出現連回 A 的連結）"));
   f.appendChild(linkPanel(t, ch));
