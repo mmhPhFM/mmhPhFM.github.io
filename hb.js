@@ -7775,6 +7775,15 @@ function webFigs(b, o) {
   });
   return h("div", { class: "figsw" }, [g, h("div", { class: "figs-hint", "aria-hidden": "true" }, ["← 往左滑，看全部 " + n + " 張"])]);
 }
+function drFitW(ar, fig) {
+  var m = /^(\d+):(\d+)$/.exec(ar || "");
+  if (!fig || !m || +m[2] < +m[1] * 1.15 || fig.querySelector(".xp-fw")) return fig;
+  var zs = fig.querySelector(".xp-zs"); if (!zs) return fig;
+  var b = h("button", { class: "xp-b xp-fw", type: "button", title: "切換：整頁（整張縮小）／符合寬度（在框裡往下捲）", "aria-pressed": "false" }, ["↕ 符合寬度"]);
+  b.onclick = function (e) { e.stopPropagation(); var on = !fig.classList.contains("fitw"); fig.classList.toggle("fitw", on); b.setAttribute("aria-pressed", on ? "true" : "false"); b.textContent = on ? "⊡ 整頁" : "↕ 符合寬度"; if (fig._xz) xzSet(fig._xz, 1); };
+  zs.insertBefore(b, zs.firstChild);
+  return fig;
+}
 function webDraw(b, o) {
   o = o || {};
   var pv = o.pv && typeof drPv === "function" ? drPv(b) : null, full = pv ? pv.full : b.url, far = pv ? pv.ar : b.ar;
@@ -7794,7 +7803,7 @@ function webDraw(b, o) {
     return h("div", { class: "drnote", style: "background:" + T.bg + ";border-color:" + T.bd + ";color:" + T.ink }, [webText(s.v, o.hl)]);
   }))) : null;
   var cls = "drawfig" + (two ? " two" : "") + (hit ? " ocrhit" : ""), vars = "--ar1:" + rat(far) + ";--ar2:" + rat(L && L.ar) + ";";
-  if (!(lw && lw < 160)) return zoomFig({ media: pic, img: im, cap: b.cap, hl: o.hl, cls: cls, style: vars + (lw ? "--iw:" + Math.round(lw) + "px;" : "") + (arn(far) ? "--arn:" + arn(far) + ";" : "") + (L && arn(L.ar) ? "--arn2:" + arn(L.ar) + ";" : ""), label: "繪圖", ico: "✏️", after: [tag, nt], still: !!o.still, two: b.two === true, big: function () { return im.currentSrc || full; } });
+  if (!(lw && lw < 160)) return drFitW(far, zoomFig({ media: pic, img: im, cap: b.cap, hl: o.hl, cls: cls, style: vars + (lw ? "--iw:" + Math.round(lw) + "px;" : "") + (arn(far) ? "--arn:" + arn(far) + ";" : "") + (L && arn(L.ar) ? "--arn2:" + arn(L.ar) + ";" : ""), label: "繪圖", ico: "✏️", after: [tag, nt], still: !!o.still, two: b.two === true, big: function () { return im.currentSrc || full; } }));
   if (lw) im.style.maxWidth = Math.round(lw) + "px";
   im.onclick = function () { if (o.onImg) o.onImg(im.currentSrc || full); };
   return h("figure", { class: cls, style: vars }, [pic, b.cap ? h("figcaption", {}, hlNodes(b.cap, o.hl)) : null, tag, nt]);
