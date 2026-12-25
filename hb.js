@@ -7925,6 +7925,7 @@ function lyDeco(el, b, L) {
   if (b.t === "link" && el.querySelector(".xemb")) return;
   lySz(el, L.sc || 100, L.w || 100);
   if (b.t === "table" || (b.t === "img" && b.draw)) lyTz(el, L);
+  else lyGz(el, L);
   if (b.t === "drug") lyDrugN(el, L.n || 1);
 }
 function lySz(el, sc, w) {
@@ -7966,6 +7967,29 @@ function lyTz(el, L) {
   S(im, "max-height", on ? "none" : "");
   S(im, "object-fit", th && tf === 0 ? "contain" : th && tf === 1 ? "fill" : "");
 }
+function pbGzOk(el) {
+  var b = el && el._pbB;
+  if (!b || b.mgh || !bk62Sz() || (el._pbI || {}).hid || el.classList.contains("lyhd-mk")) return false;
+  if (b.t === "img" || b.t === "anim" || b.t === "table") return false;
+  return !(b.t === "link" && el.querySelector(".xemb"));
+}
+function lyGz(el, L) {
+  if (!el || !el.style) return;
+  var sp = L.tsp === 1, tw = sp ? 100 : Math.max(15, Math.min(100, L.tw || 100)), th = L.th || 0, tx = sp ? 0 : Math.max(0, Math.min(100 - tw, L.tx || 0));
+  var on = sp || tw < 100 || tx > 0 || th > 0;
+  var S = function (k, v) { if (v === "") { if (el.style.getPropertyPriority(k) === "important") el.style.removeProperty(k); } else el.style.setProperty(k, v, "important"); };
+  el.classList.toggle("lygz", on);
+  el.classList.toggle("lygzh", !!th);
+  el.classList.toggle("lysp", sp);
+  S("width", !sp && tw < 100 ? tw + "%" : "");
+  S("margin-left", tx > 0 ? tx + "%" : "");
+  S("height", th ? "calc((var(--fh, 600px) - 28px) * " + (th / 100).toFixed(3) + ")" : "");
+  S("overflow-y", th ? "auto" : "");
+  S("box-sizing", on ? "border-box" : "");
+  S("position", sp ? "relative" : "");
+  S("z-index", sp ? "2" : "");
+}
+function lyTzAny(el, L) { if (tzFigOf(el)) lyTz(el, L); else lyGz(el, L); }
 function lyDrugN(el, n) {
   var cs = Array.prototype.filter.call(el.children, function (c) { return c.classList.contains("dcard"); });
   if (!(n > 1) || cs.length < 2) return;
@@ -11156,7 +11180,7 @@ function lySpTop(el) {
 function lySpread(flow, g) {
   if (!flow) return false;
   lySpClear(flow);
-  var els = $$(".xemb.lysp, .tbzoom.lysp, .drawfig.lysp", flow).filter(function (e) { return !e.closest(".lysb"); });
+  var els = $$(".xemb.lysp, .tbzoom.lysp, .drawfig.lysp, .lygz.lysp", flow).filter(function (e) { return !e.closest(".lysb"); });
   if (!g || !g.two || !els.length) return false;
   var doc = flow.ownerDocument, cg = 2 * g.X + g.G;
   var colAt = function (x, fr) { return Math.max(0, Math.floor((x - fr.left + 4) / g.pitch)); };
@@ -21352,8 +21376,9 @@ function pbMarks() {
     if (n > 1) a.push("一排 " + n + " 張");
     return a.join("、");
   };
-  $$(".lyw, .lysc, .lyn, .xemb.lyx", flow).forEach(function (el) {
+  $$(".lyw, .lysc, .lyn, .xemb.lyx, .lygz", flow).forEach(function (el) {
     var b = el._pbB;
+    if (b && el.classList.contains("lygz")) { var gd = pbLy(), gs = lyVal(b, gd, "tsp") === 1, gw = lyVal(b, gd, "tw"), gh = lyVal(b, gd, "th"), gt = [gs ? (el.classList.contains("lysp-on") ? "↔ 跨兩頁" : "↔ 跨兩頁（兩頁的時候）") : gw < 100 ? "寬 " + gw + "%" : "", gh ? "高 " + gh + "% 頁" : "", szTag(b)].filter(Boolean).join("、"); if (gt) tag(el, gt); return; }
     if (b && b.t !== "img" && b.t !== "anim" && !el.classList.contains("xemb")) { var tt = szTag(b); if (tt) tag(el, tt); return; }
     var sp = el.classList.contains("lysp"), w = sp ? (el.classList.contains("lysp-on") ? "↔ 跨兩頁" : "↔ 跨兩頁（兩頁的時候）") : el.style.width ? "寬 " + el.style.width : "", hh = /\* ([\d.]+)\)/.exec(el.style.height || "");
     tag(el, w + (w && hh ? "、" : "") + (hh ? "高 " + Math.round(+hh[1] * 100) + "% 頁" : ""));
@@ -21473,7 +21498,7 @@ function pbPick(el, cx, cy, xe) {
             items.push(choose("整塊大小（字、圖一起）" + (has(SCV, sc0) ? "" : "，現在 " + sc0 + "%") + "：", SCV, sc0, function (v) { pbLyDo(b, "sc", v, "整塊大小 " + v + "%（字、圖一起）"); }, "pbm-sc"));
             items.push(choose("寬度（字的大小不變）" + (has(BWV, bw0) ? "" : "，現在 " + bw0 + "%") + "：", BWV, bw0, function (v) { pbLyDo(b, "w", v, "寬度 " + (v === 100 ? "整欄" : v + "%") + "（字的大小不變）"); }, "pbm-bw"));
             if (b.t === "table" && (el.matches("figure.tbzoom") || el.querySelector("figure.tbzoom"))) items.push(choose("表格縮圖：框裡的表格（框拉高以後）：", [[0, "等比例放中間"], [1, "跟著框拉扁拉長"], [2, "大小不變、可捲動"]], lyVal(b, d, "tf"), function (v) { pbLyDo(b, "tf", v, ["表格等比例放中間", "表格跟著框拉扁拉長", "表格大小不變、框可捲動"][v] || ""); }, "pbm-tf"));
-            if (b.t === "table" && pbTzFig(el)) items.push(pbTzNum(b));
+            if ((b.t === "table" && pbTzFig(el)) || pbGzOk(el)) items.push(pbTzNum(b));
             if (b.t === "drug") {
               var nd = (b.items || []).filter(function (x) { return x && x.code; }).length;
               if (nd >= 2) items.push(choose("一排放幾張：", [[1, "1 張"], [2, "2 張"], [3, "3 張"]], lyVal(b, d, "n"), function (v) { pbLyDo(b, "n", v, "藥品卡片一排 " + v + " 張"); }, "pbm-dn"));
@@ -21675,7 +21700,7 @@ function pbCvShow(el) {
   mv.style.left = Math.round(R.x - 2) + "px"; mv.style.top = Math.round(R.y - 2) + "px";
   mv.addEventListener("pointerdown", function (e) { pbDragStart(e, el, "mv"); });
   L.appendChild(mv);
-  var tzf = pbTzFig(el);
+  var tzf = pbTzFig(el) || (pbGzOk(el) ? el : null);
   if (tzf) { pbTzHandles(el, tzf); return; }
   var sz = pbSizable(el);
   if (sz) {
@@ -21763,7 +21788,7 @@ function pbDragStart(e, el, kind) {
     D.st = { z: el.style.zoom, w: el.style.width, ml: el.style.marginLeft, mr: el.style.marginRight, lw: el.classList.contains("lyw"), lc: el.classList.contains("lysc") };
   }
   if (kind === "tz") {
-    var dz = pbLy(), bz = el._pbB, fz = tzFigOf(el), vz = fz ? fz.querySelector(".xp-v") : null;
+    var dz = pbLy(), bz = el._pbB, tzq = tzFigOf(el), fz = tzq || (pbGzOk(el) ? el : null), vz = tzq ? tzq.querySelector(".xp-v") : fz;
     D.dir = PBV.tzDir || "se";
     D.L0 = { tw: lyVal(bz, dz, "tw"), tx: lyVal(bz, dz, "tx"), th: lyVal(bz, dz, "th"), tf: lyVal(bz, dz, "tf"), tsp: lyVal(bz, dz, "tsp") };
     D.base = fz ? pbBaseW(fz) : Math.max(40, PBV.g.fw); D.ph = Math.max(80, PBV.g.fh - 28);
@@ -21826,7 +21851,7 @@ function pbDragMove(e) {
     if (he) th = Math.max(15, Math.min(100, Math.round((D.vh0 + (/s/.test(dr) ? dy : -dy)) / D.ph * 20) * 5));
     if (D.sp) { tw = 100; tx = 0; }
     D.z = { tw: tw, tx: tx, th: th, tf: Z0.tf, tsp: D.sp ? 1 : 0 };
-    lyTz(D.el, { tw: tw, tx: tx, th: th, tf: Z0.tf, tsp: 0 });
+    lyTzAny(D.el, { tw: tw, tx: tx, th: th, tf: Z0.tf, tsp: 0 });
     D.tip.textContent = (D.sp ? "↔ 跨兩頁（放開：左右兩頁）" : "寬 " + tw + "%" + (D.spOk && tw === 100 && we ? "（再往外拉到隔壁頁＝跨兩頁）" : "")) + "、高 " + (th ? th + "% 頁" : "自動");
     var vb3 = PBV.doc.querySelector(".rbk-vp"), vr3 = vb3 ? vb3.getBoundingClientRect() : null, tw3 = D.tip.offsetWidth || 0, tx3 = px + 12;
     if (vr3 && tx3 + tw3 > vr3.right - fr.left - 6) tx3 = Math.max(vr3.left - fr.left + 6, px - tw3 - 12);
@@ -21889,11 +21914,11 @@ function pbDragEnd(e, cancel) {
     return;
   }
   if (D.kind === "tz") {
-    if (cancel || !D.moved || !D.z) { lyTz(el, D.L0); if (D.L0.tsp === 1 && el._pbB) pbRefresh({ b: el._pbB }); pbCvOff(); return; }
+    if (cancel || !D.moved || !D.z) { lyTzAny(el, D.L0); if (D.L0.tsp === 1 && el._pbB) pbRefresh({ b: el._pbB }); pbCvOff(); return; }
     if (!el._pbB || !pbOwner(el._pbB)) { pbStale(); return; }
     var bz2 = el._pbB, z = D.z;
     lySet(bz2, d, "tsp", z.tsp); lySet(bz2, d, "tw", z.tw); lySet(bz2, d, "tx", z.tx); lySet(bz2, d, "th", z.th);
-    pbChanged(); pbRefresh({ b: bz2 }); toast(pbMsg("表格縮圖：" + (z.tsp ? "↔ 跨兩頁" : "寬 " + z.tw + "%") + "、高 " + (z.th ? z.th + "% 頁" : "自動")));
+    pbChanged(); pbRefresh({ b: bz2 }); toast(pbMsg("大小：" + (z.tsp ? "↔ 跨兩頁" : "寬 " + z.tw + "%") + "、高 " + (z.th ? z.th + "% 頁" : "自動")));
     return;
   }
   if (D.kind === "rz") {
