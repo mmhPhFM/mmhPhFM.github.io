@@ -2676,4 +2676,9 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .pkin{background:#fff;border-radius:18px;padding:22px;max-width:420px;width:100%;box-sizing:border-box;box-shadow:0 18px 40px rgba(0,0,0,.4);text-align:center;color:#14332B}
 .pkin big{display:block;font-size:52px;margin:4px 0;line-height:1.1}.pkin h3{margin:6px 0 8px;font-size:21px;text-wrap:balance}.pkin p{margin:0 0 14px;color:#4A5565;font-size:15px;line-height:1.6}
 .pkin .pkb1{display:block;width:100%;padding:14px;font-size:17px;margin-bottom:8px;border-radius:12px}.pkin .pkb2{display:block;width:100%;padding:12px;font-size:15px;border-radius:12px}.pkin .pkm{margin-top:8px}
-.rbk-flow figure.xpic.drawfig,.art .rbk-flow figure.xpic.drawfig,.rbk-flow .art figure.xpic.drawfig{max-width:min(100%,var(--iw,100%),calc((var(--fh,600px) - 100px) * var(--arn,1.3333)));margin-left:auto;margin-right:auto}
+.rbk-flow figure.xpic.drawfig,.art .rbk-flow figure.xpic.drawfig,.rbk-flow .art figure.xpic.drawfig{max-width:min(100%,var(--iw,100%),calc((var(--fh,600px) - 170px) * var(--arn,1.3333)));margin-left:auto;margin-right:auto}
+.rbk-flow figure.xpic.drawfig img{max-height:calc(var(--fh,600px) - 170px)}
+.rbk-flow figure.xpic.drawfig.fitw,.art .rbk-flow figure.xpic.drawfig.fitw,.rbk-flow .art figure.xpic.drawfig.fitw{max-width:min(100%,var(--iw,100%))}
+.drawfig.fitw .xp-v{max-height:calc(var(--fh,80vh) - 170px);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
+.drawfig.fitw img,.rbk-flow figure.xpic.drawfig.fitw img{max-height:none!important}
+.xp-b.xp-fw{width:auto;padding:0 8px;white-space:nowrap}
