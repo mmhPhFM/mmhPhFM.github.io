@@ -17554,7 +17554,7 @@ function renderToolbar() {
   else tb.appendChild(h("span", { class: "tblabel" }, ["新增內容"]));
   if (ED.mode !== "qz") [["text", "＋文字"], ["ladder", "＋階梯式內容"], ["box", "＋框"], ["img", "＋圖片"], ["draw", "＋繪圖"], ["link", "＋網址連結"], ["anim", "＋動畫"], ["drug", "＋藥品"]].forEach(function (x) {
     if (x[0] === "box" && !tb52Ok()) return;
-    var b = h("button", { class: "btn sm addb", "data-k": x[0], title: isT ? x[0] === "box" ? "一格的框（第 52 批）：只有一欄、整欄寬的框，裡面放一大段有格式的字、圖（像 Word 只有一格的表格）。要一格接一格往下排：按框下面的「＋列」；格子可以設底色" : x[0] === "drug" ? "從補藥神器的藥品資料庫找藥放進來（LINE 收起來、網頁直接打開；不顯示位置）" : x[0] === "draw" ? "繪圖（第 51 批：流程圖改名）：在照片上畫備註（畫筆、螢光筆、箭頭、框起來、圈起來、字加底色），也可以畫流程圖（框、箭頭、說明框）；存檔時自動畫成圖片（LINE、網頁、Word 都看得到）" : x[0] === "link" ? "網址連結（第 40 批）：放外部網站的連結（顯示的字＋網址）。讀的人點了：電腦開小視窗、手機開新分頁、LINE 用 LINE 的瀏覽器開" : (x[0] === "text" ? "新的文字塊會接在你點選的那一塊後面（沒點選就放最後面）" : "游標在文字裡的話，文字會從游標那一行切開，新的放在中間；不然接在你點選的那一塊後面") : "先在左邊選一個標題" }, [x[1], x[0] === "draw" || x[0] === "link" || x[0] === "box" ? h("span", { class: "newb" }, ["新"]) : null]);
+    var b = h("button", { class: "btn sm addb", "data-k": x[0], title: isT ? x[0] === "box" ? "一格的框：直接做成繪圖表格（一欄、整欄寬）；要一格接一格往下排：按表格下面的「＋ 列」；格子可以設底色、字可以設格式（圖片請用「＋圖片」或「＋繪圖」）" : x[0] === "drug" ? "從補藥神器的藥品資料庫找藥放進來（LINE 收起來、網頁直接打開；不顯示位置）" : x[0] === "draw" ? "繪圖（第 51 批：流程圖改名）：在照片上畫備註（畫筆、螢光筆、箭頭、框起來、圈起來、字加底色），也可以畫流程圖（框、箭頭、說明框）；存檔時自動畫成圖片（LINE、網頁、Word 都看得到）" : x[0] === "link" ? "網址連結（第 40 批）：放外部網站的連結（顯示的字＋網址）。讀的人點了：電腦開小視窗、手機開新分頁、LINE 用 LINE 的瀏覽器開" : (x[0] === "text" ? "新的文字塊會接在你點選的那一塊後面（沒點選就放最後面）" : "游標在文字裡的話，文字會從游標那一行切開，新的放在中間；不然接在你點選的那一塊後面") : "先在左邊選一個標題" }, [x[1], x[0] === "draw" || x[0] === "link" || x[0] === "box" ? h("span", { class: "newb" }, ["新"]) : null]);
     if (!isT) b.disabled = true;
     b.addEventListener("mousedown", function (e) { e.preventDefault(); });
     b.onclick = function () { addBlock(x[0]); };
@@ -18228,7 +18228,7 @@ function edTblIsBox(b) { var nc = 0; (b.rows || []).forEach(function (r) { nc = 
 function edTblTooBig(b) {
   var rows = b.rows || [], nc = 0, big = false;
   rows.forEach(function (r) { nc = Math.max(nc, (r || []).length); (r || []).forEach(function (c) { if (String(c === null || c === undefined ? "" : c).length > 1500) big = true; }); });
-  return big || rows.length > 60 || nc > 20;
+  return big || rows.length > 60 || nc > 20 || /\[img=/.test(JSON.stringify(rows)) || !!(b.pics && Object.keys(b.pics).length);
 }
 function edTblTextIds(b) {
   var out = [];
@@ -18304,7 +18304,7 @@ function edTblScanOld() {
     (ED.titles[c.id] || []).forEach(function (t) {
       var nm = "第" + (ci + 1) + "章「" + (t.name || "") + "」";
       (t.blocks || []).forEach(function (b) {
-        var L = b.t === "table" ? (edTblIsBox(b) ? [] : [b]) : edTblTextIds(b).map(function (id) { return b.tbls[id]; });
+        var L = b.t === "table" ? [b] : edTblTextIds(b).map(function (id) { return b.tbls[id]; });
         L.forEach(function (TB) { if (edTblTooBig(TB)) r.big.push(nm); else { r.n++; if (r.at.indexOf(nm) < 0) r.at.push(nm); } });
       });
     });
@@ -18317,7 +18317,7 @@ function edTblToDrawGo() {
     (ED.titles[c.id] || []).forEach(function (t) {
       var nm = "第" + (ci + 1) + "章「" + (t.name || "") + "」", nb = [], hit = 0;
       (t.blocks || []).forEach(function (b) {
-        if (b.t === "table" && !edTblIsBox(b) && !edTblTooBig(b)) { nb.push(edTblDrawBlk(b)); hit++; return; }
+        if (b.t === "table" && !edTblTooBig(b)) { nb.push(edTblDrawBlk(b)); hit++; return; }
         var ids = edTblTextIds(b).filter(function (id) { return !edTblTooBig(b.tbls[id]); });
         if (ids.length) { var sp = edTblSplitAll(b, ids); if (sp) { nb = nb.concat(sp); hit += ids.length; return; } }
         nb.push(b);
@@ -18333,9 +18333,9 @@ function edTblToDrawGo() {
 function edTblToDraw() {
   var L = edTblScanOld();
   if (!L.n) { toast(L.big.length ? "剩下的表格太大（超過 60 列、20 欄或一格超過 1500 字），不能轉" : "沒有舊的表格要轉"); return; }
-  var ln = ["找到 " + L.n + " 張用「＋表格」做的舊表格：", L.at.join("、")];
+  var ln = ["找到 " + L.n + " 張用「＋表格」「＋框」做的舊表格／框：", L.at.join("、")];
   if (L.big.length) ln.push("另外 " + L.big.length + " 張太大不能轉（照舊留著）：" + L.big.join("、"));
-  ln.push("按「開始轉」只會在畫面上轉好給你看，自動存檔先暫停；看過可以再按「儲存」，不要就按「放棄修改」。", "「＋框」（一格的框）不會轉，照舊。");
+  ln.push("按「開始轉」只會在畫面上轉好給你看，自動存檔先暫停；看過可以再按「儲存」，不要就按「放棄修改」。", "「＋框」（一格的框）也會一起轉成繪圖表格（一欄、整欄寬）。");
   modal({ title: "▦ 舊表格轉成繪圖表格", lines: ln, buttons: [{ label: "開始轉", cls: "sm pri", fn: edTblToDrawGo }, { label: "先不要", cls: "sm" }] });
 }
 function edTblSplit(t, b, id) {
@@ -18397,7 +18397,7 @@ function addBlock(kind) {
   if (kind === "link" && !drBackOk()) { modal({ title: "⚠ 還不能放網址連結", lines: ["藥戰手冊專案（Apps Script）的「01、02」還是舊的（第 40 批以前）：網址連結存了會不見。", "請先把第 40 批的 01、02 貼上，「部署 → 管理部署作業 → ✏️ → 新版本 → 部署」，再重新整理這一頁。"], buttons: [{ label: "知道了", cls: "sm pri" }] }); return; }
   if (kind === "draw" && !drBackOk()) { modal({ title: "⚠ 還不能用繪圖", lines: ["藥戰手冊專案（Apps Script）的「02_藥戰手冊」還是舊的（第 40 批以前）：繪圖存了會變成一般的圖。", "請先把第 40 批的 02 貼上，「部署 → 管理部署作業 → ✏️ → 新版本 → 部署」，再重新整理這一頁。"], buttons: [{ label: "知道了", cls: "sm pri" }] }); return; }
   var t = edTitle(ED.cur.id); if (!t) return;
-  var nb = kind === "text" ? { t: "text", v: "" } : kind === "ladder" ? { t: "ladder", style: "law", items: [{ lv: 1, v: "" }] } : kind === "table" ? { t: "table", head: true, rows: [["", ""], ["", ""]] } : kind === "box" ? { t: "table", head: false, rt: 1, rows: [[""]] } : kind === "drug" ? { t: "drug", items: [] } : kind === "anim" ? { t: "anim", kind: "file", url: "", poster: "", fmt: "", bytes: 0, w: 0, h: 0, frames: 0, dur: 0, ar: "4:3", cap: "", steps: [], sec: 2, loop: true } : kind === "draw" ? { t: "img", url: "", fid: "", cap: "", ar: "4:3", draw: drNew() } : kind === "link" ? { t: "link", items: [{ u: "", t: "", n: "" }] } : { t: "img", url: "", cap: "", ar: "4:3" };
+  var nb = kind === "text" ? { t: "text", v: "" } : kind === "ladder" ? { t: "ladder", style: "law", items: [{ lv: 1, v: "" }] } : kind === "table" ? { t: "table", head: true, rows: [["", ""], ["", ""]] } : kind === "box" ? edTblDrawBlk({ t: "table", head: false, rt: 1, rows: [[""], [""]] }) : kind === "drug" ? { t: "drug", items: [] } : kind === "anim" ? { t: "anim", kind: "file", url: "", poster: "", fmt: "", bytes: 0, w: 0, h: 0, frames: 0, dur: 0, ar: "4:3", cap: "", steps: [], sec: 2, loop: true } : kind === "draw" ? { t: "img", url: "", fid: "", cap: "", ar: "4:3", draw: drNew() } : kind === "link" ? { t: "link", items: [{ u: "", t: "", n: "" }] } : { t: "img", url: "", cap: "", ar: "4:3" };
   var at = (ED.ab === null || ED.ab === undefined) ? t.blocks.length : Math.min(t.blocks.length, ED.ab + 1);
   var cur = RTE.cur, cb = cur && cur.el && cur.el.closest ? cur.el.closest(".blk") : null, bi = cb ? +cb.getAttribute("data-i") : -1, tb = bi >= 0 ? t.blocks[bi] : null;
   if (kind === "img" && tb && tb.t === "text" && cur.cmd && cur.cmd.img) { cur.cmd.img(); return; }
