@@ -22365,7 +22365,7 @@ function drPng(d, notes) {
     }).then(function (o) { o.lw = Math.round(r.w); o.lh = Math.round(r.h); return o; });
   });
 }
-function drSvKey(d) { return drHash(d) + (drHash2(d) || ""); }
+function drSvKey(d) { return drHash(d) + (drHash2(d) || "") + (JSON.stringify(d && d.s || []).indexOf("[box=") >= 0 ? "b2" : ""); }
 function drSvNeed(b) { var d = b && b.draw; if (!d || !b.url) return false; if (d.bg) return !!d.sv; return d.svh !== drSvKey(d); }
 function drSvUp(b) {
   var d = b && b.draw;
@@ -22534,19 +22534,26 @@ function drTblMgAt(T) {
   return at;
 }
 function drTblRich(v) {
-  var out = "", A = { c: "center", r: "right", l: "left", j: "justify" };
-  _yzParseLines_(v || "").forEach(function (L) {
+  var out = "", A = { c: "center", r: "right", l: "left", j: "justify" }, ls = _yzParseLines_(v || "");
+  for (var i = 0; i < ls.length; i++) {
+    var L = ls[i];
     var st = (L.lv ? "margin-left:" + (L.lv * 1.2) + "em;" : "") + (L.al && A[L.al] ? "text-align:" + A[L.al] + ";" : "");
-    if (L.k === "gap") { out += '<div style="height:.6em"></div>'; return; }
-    if (L.k === "hr") { out += '<div style="' + st + 'margin:.3em 0;border-top:1px solid currentColor;opacity:.4"></div>'; return; }
-    if (L.k === "go" || L.k === "img" || L.k === "tbl") return;
+    if (L.k === "gap") { out += '<div style="height:.6em"></div>'; continue; }
+    if (L.k === "hr") { out += '<div style="' + st + 'margin:.3em 0;border-top:1px solid currentColor;opacity:.4"></div>'; continue; }
+    if (L.k === "go" || L.k === "img" || L.k === "tbl") continue;
+    if (L.k === "box") {
+      var Tn = _yzRtTone_(L.tone), rows = "", j = i;
+      for (; j < ls.length && ls[j].k === "box" && ls[j].tone === L.tone && (ls[j].lv || 0) === (L.lv || 0); j++) rows += '<div style="' + (ls[j].al && A[ls[j].al] ? "text-align:" + A[ls[j].al] + ";" : "") + 'margin:.1em 0">' + (drRunsHtml(ls[j].runs) || "&#8203;") + "</div>";
+      out += '<div style="' + (L.lv ? "margin-left:" + (L.lv * 1.2) + "em;" : "") + "display:flex;gap:.45em;align-items:flex-start;background:" + Tn.bg + ";border:1px solid " + Tn.bd + ";color:" + Tn.ink + ';border-radius:6px;padding:.35em .6em;margin:.3em 0">' + (Tn.icon ? '<span style="flex:none">' + drEsc(Tn.icon) + "</span>" : "") + '<div style="flex:1;min-width:0">' + rows + "</div></div>";
+      i = j - 1;
+      continue;
+    }
     var rs = drRunsHtml(L.runs);
     if (L.k === "item") out += '<div style="' + st + 'display:flex;gap:.3em;text-align:left"><span style="flex:none">' + drEsc(L.mark) + '</span><span style="flex:1;min-width:0">' + rs + "</span></div>";
     else if (L.k === "head") { var Hh = YZ_RT_HEAD["h" + L.h] || YZ_RT_HEAD.h4; out += '<div style="' + st + "font-weight:700;font-size:" + Hh.em + 'em;line-height:1.3">' + rs + "</div>"; }
-    else if (L.k === "box") { var Tn = _yzRtTone_(L.tone); out += '<div style="' + st + "background:" + Tn.bg + ";border:1px solid " + Tn.bd + ";color:" + Tn.ink + ';border-radius:4px;padding:.1em .4em;margin:.15em 0">' + (Tn.icon ? drEsc(Tn.icon) + " " : "") + rs + "</div>"; }
     else if (L.k === "quote") out += '<div style="' + st + 'border-left:3px solid #CBD5E1;padding-left:.5em;color:#475569">' + rs + "</div>";
     else out += '<div style="' + st + '">' + (rs || "&#8203;") + "</div>";
-  });
+  }
   return out;
 }
 function drTblPlain(v) { return _yzRtPlainLines_(v || "").join(" ").replace(/\s+/g, " ").trim(); }
