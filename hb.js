@@ -21381,7 +21381,8 @@ function pbOpen(focus) {
   var clr = confirmBtn("↺ 這一章的換頁全部拿掉", pbClearAll, "sm pbclr");
   clr.id = "pbClr";
   var done = h("button", { class: "btn sm pri", type: "button", id: "pbDone", onclick: function () { pbClose(); } }, ["✓ 好了"]);
-  var bar = h("div", { class: "pbbar" }, [h("b", { class: "pbt" }, ["📖 翻頁預覽"]), h("span", { class: "pbch" }, [chIco(c, edHb()) + " " + (c.name || "")]), seg, ori, h("span", { class: "pbnav" }, [prev, h("span", { class: "pbwhere", id: "pbWhere", "aria-live": "polite" }, [""]), next]), cvb, h("span", { class: "sp" }), clr, done]);
+  var hpb = h("button", { class: "btn sm", type: "button", id: "pbHelp", "aria-expanded": PBV.hlp ? "true" : "false", title: "顯示或隱藏下面的操作說明", onclick: function () { PBV.hlp = !PBV.hlp; hpb.setAttribute("aria-expanded", PBV.hlp ? "true" : "false"); hpb.textContent = PBV.hlp ? "✕ 隱藏說明" : "？說明"; pbHint(); pbResize(); } }, [PBV.hlp ? "✕ 隱藏說明" : "？說明"]);
+  var bar = h("div", { class: "pbbar" }, [h("b", { class: "pbt" }, ["📖 翻頁預覽"]), h("span", { class: "pbch" }, [chIco(c, edHb()) + " " + (c.name || "")]), seg, ori, h("span", { class: "pbnav" }, [prev, h("span", { class: "pbwhere", id: "pbWhere", "aria-live": "polite" }, [""]), next]), cvb, hpb, h("span", { class: "sp" }), clr, done]);
   var tools = h("div", { class: "pbtools", id: "pbTools", hidden: true });
   var ov = h("div", { class: "pbov", id: "pbov", role: "dialog", "aria-modal": "true", "aria-label": "翻頁預覽（設定換頁、畫布模式）" }, [
     bar, tools, h("div", { class: "pbmode", id: "pbMode", role: "status", hidden: true }), h("div", { class: "pbbody", id: "pbBody" }),
@@ -21397,6 +21398,7 @@ function pbOpen(focus) {
 }
 function pbHint() {
   var el = $("#pbHint"); if (!el) return;
+  el.style.display = PBV.hlp ? "" : "none";
   el.textContent = PBV.cv
     ? "🎨 畫布模式（" + pbDevName() + "）：滑鼠移到一塊上面，拖「⠿」：拖到下一頁＝從這一塊換頁、拖回上一頁＝拿掉這裡的換頁、拖到旁邊那一塊上＝左右並排；圖、嵌入框拉右下角「↘」改大小（嵌入框拉到隔壁頁＝↔ 跨兩頁）；" + (bk62Sz() ? "表格縮圖：上下左右四邊拉＝只改高或寬、四個角＝一起改（點表格可以選框裡的表格怎麼放）；其他每一塊（藥品卡片、表格、文字…）：右下角「↘」＝整塊等比例變大變小（字、圖一起），右邊「⟷」＝只拉寬（字的大小不變）；" : "") + "上面「A− A＋」＝那一頁的字。點一塊有更多選項" + (bk62Sz() ? "（藥品卡片：一排放幾張）" : "") + "。" + (pbLy() === "t" ? "平板沒另外排的地方照電腦的。" : pbLy() === "m" ? "手機：換頁照電腦的；並排、大小、字要另外排。" : pbLy() === "s" ? "微軟版：換頁照電腦的；並排、大小、字要另外排，不會影響其他畫面。" : "") + "改了一樣要「儲存」（或等自動存檔）；只有翻頁用（捲動、LINE 照舊）。"
     : "點一塊內容（或標題）：選「✂ 從這裡換到新的一頁」或「🔗 這一塊不要切開」。藥品卡片本來就不會切開。改了跟其他修改一樣，要「儲存」（或等自動存檔）藥師才看得到；LINE 不受影響。每個人的螢幕大小不一樣，自然換頁的地方會差一點；你設的換頁每個人都一樣。" + (bk52Ly() ? "電腦、平板、手機各設各的（平板沒設的照電腦的）。要並排、拉大小、調字：按上面「🎨 畫布模式」。" : "");
