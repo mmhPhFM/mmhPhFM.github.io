@@ -7970,6 +7970,7 @@ function lyTz(el, L) {
 function pbGzOk(el) {
   var b = el && el._pbB;
   if (!b || b.mgh || !bk62Sz() || (el._pbI || {}).hid || el.classList.contains("lyhd-mk")) return false;
+  if (PBV.dev === "ms" && PBV.ov) return !$(".msx-e", el);
   if (b.t === "img" && b.draw) return false;
   return !(b.t === "table" && tzFigOf(el));
 }
@@ -11115,7 +11116,7 @@ function bkPref() {
 }
 
 var LY_DEF = { pb: 0, kp: 0, sb: 0, sw: 50, w: 100, h: 100, fs: 100, sp: 0, hd: 0, sc: 100, n: 1, tw: 100, tx: 0, th: 0, tf: 0, tsp: 0 };
-var LY_INH = { t: { pb: 1, kp: 1, sb: 1, sw: 1, w: 1, h: 1, fs: 1, sp: 1, hd: 1, sc: 1, n: 1, tw: 1, tx: 1, th: 1, tf: 1, tsp: 1 }, m: { pb: 1, kp: 1 } };
+var LY_INH = { s: { pb: 1, kp: 1 }, t: { pb: 1, kp: 1, sb: 1, sw: 1, w: 1, h: 1, fs: 1, sp: 1, hd: 1, sc: 1, n: 1, tw: 1, tx: 1, th: 1, tf: 1, tsp: 1 }, m: { pb: 1, kp: 1 } };
 function lyRaw(o, d, k) { var s = o && o.ly && o.ly[d]; return s && s[k] !== undefined ? s[k] : undefined; }
 function lyGet(o, d, k) {
   var v = lyRaw(o, d, k);
@@ -16891,6 +16892,7 @@ var MSE_CSS = ".msv-h{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.
   ".mse-pg{font-size:16px;min-width:0;overflow-wrap:anywhere;box-sizing:border-box}" +
   ".mse-pg p{margin:0 0 8px}.mse-pg h1{text-align:center;margin:6px 0}.mse-pg h2,.mse-pg h3,.mse-pg h4{margin:0 0 12px;line-height:1.4}.mse-pg hr{border:0;border-top:1px solid #bbb;margin:0 0 8px}" +
   ".mse-pg table{border-collapse:collapse;max-width:100%;margin:0 0 8px}.mse-pg td,.mse-pg th{border:1px solid #999;padding:3px 6px;vertical-align:top}" +
+  ".msx-st{width:1060px;margin:0 auto}.msx-row{display:flex;align-items:stretch}.msx-st .mse-nav{margin:0 40px;border-radius:8px 8px 0 0}.msx-st .msx-vp{position:relative;inset:auto;left:auto;top:auto;width:980px;flex:none;overflow:hidden}.msx-flow{position:absolute;top:14px;display:flex;align-items:flex-start;overflow:visible}.msx-pg{flex:none;position:relative;min-height:200px}.msx-top{position:relative;z-index:2}.msx-b{position:relative;min-height:18px}.msx-sp{position:absolute;left:50%;top:0;bottom:0;width:1px;background:#00000014}.msx-st .msx-ar{position:static;transform:none;width:40px;height:auto;flex:none;border:0;border-radius:0;background:none;box-shadow:none;color:#262626;font-size:25px}.msx-e{display:flex;align-items:center;justify-content:center;box-sizing:border-box;border:1px dashed #999;color:#6b6458;background:#fff}.msx-p>.msx-b{min-width:0}.msx-b .customCells>tbody>tr>td{border:0}" +
   ".mse-pg img,.mse-pg svg{max-width:100%;height:auto;display:block}.mse-pg .noimg{height:90px;display:flex;align-items:center;justify-content:center;color:#6b6458}.mse-pg .emb{border:1px dashed #999;padding:20px;text-align:center;color:#6b6458}";
 var MSE_LHS = ["1", "1.15", "1.5", "2", "2.5"], MSE_PGS = [0, 4, 8, 16, 24, 32];
 function mseEsc(s) { return String(s === null || s === undefined ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
@@ -16958,7 +16960,7 @@ function mseApply(T) {
   mseOrder(T).forEach(function (u) {
     var o = E.ov[u.k] || {};
     if (o.hide) return;
-    var v = { k: u.k, glue: u.glue, keep: u.keep, embed: u.t === "embed", h: u.h, html: mseRender(u, o, S) };
+    var v = { k: u.k, bi: u.bi, t: u.t, ar: u.ar, x: u.x, xi: u.xi, glue: u.glue, keep: u.keep, embed: u.t === "embed", h: u.h, html: mseRender(u, o, S) };
     var tx = typeof o.x === "string" && o.x !== u.x, spc = mseLhOk(o.lh) || (o.pg !== undefined && o.pg !== "");
     if ((tx || spc) && /^(head|item|p|box|quote)$/.test(u.t)) v.h = u.t === "head" ? Math.round(40 * mseLhOf(u, o) / 1.4) + mseHx() : mseTextH(tx ? o.x : u.x, (u.lv || 0) + (u.t === "item" || u.t === "quote" ? 1 : 0), mseLhOf(u, o), msePgOf(o)) + (u.t === "box" ? 6 : u.t === "quote" ? 10 : 0);
     if (u.t === "img" && o.z) v.h = Math.round(u.h * Math.max(20, Math.min(100, +o.z)) / 100);
@@ -16967,7 +16969,7 @@ function mseApply(T) {
   });
   out.forEach(function (v) {
     var p = mg[mg.length - 1];
-    if (v.glue && p && !p.embed && !v.embed && p.h < 480) { p.html += v.html; p.h += v.h; return; }
+    if (v.glue && p && p.bi === v.bi && !p.embed && !v.embed && p.h < 480) { p.html += v.html; p.h += v.h; return; }
     mg.push(v);
   });
   return mg;
@@ -16977,23 +16979,128 @@ function mseChapterUnits(c) {
   units.push({ h: 130, html: '<h1 style="font-size:' + S.h1 + 'px;">' + mseEsc(S.icon) + " " + mseEsc(c.name) + '</h1><p style="text-align:center;"><span style="background-color:' + S.cNav + ';color:#fff;">&nbsp;' + c.titles.length + " 個標題&nbsp;</span></p>" });
   c.titles.forEach(function (T) {
     var ho = E.ov["H" + T.id] || {}, nm = typeof ho.x === "string" && ho.x ? ho.x : T.name, lv = T.lv || 1;
-    var mode = E.pb[T.id] || T.pb || "", body = mseApply(T);
-    var hd = { h: (lv === 1 ? 70 : 40) + mseHx(), html: lv === 1 ? '<h2 style="font-size:' + S.h2 + "px;" + mseHm() + '">' + mseEsc(nm) + "</h2>" + (S.hr ? "<hr>" : "") : "<h" + (lv + 1) + ' style="' + mseHm() + '">' + mseEsc(nm) + "</h" + (lv + 1) + ">", sec: nm, tid: T.id, keep: true, newPage: mode === "new" };
+    var mode = E.pb[T.id] || T.pb || "", body = _msxBody_(mseApply(T), T.bs || [], S);
+    var hd = { h: (lv === 1 ? 70 : 40) + mseHx(), html: lv === 1 ? '<h2 style="font-size:' + S.h2 + "px;" + mseHm() + '">' + mseEsc(nm) + "</h2>" + (S.hr ? "<hr>" : "") : "<h" + (lv + 1) + ' style="' + mseHm() + '">' + mseEsc(nm) + "</h" + (lv + 1) + ">", sec: nm, tid: T.id, head: 1, keep: true, newPage: mode === "new" };
     if (mode === "keep") hd.kh = body.reduce(function (a, u) { return a + u.h; }, hd.h);
     if (!ho.hide) units.push(hd);
     body.forEach(function (u) { u.sec = nm; u.tid = T.id; units.push(u); });
   });
   return units;
 }
-function msePaginate(units) {
-  var cap = MSE.S.cap, pages = [], cur = { units: [], h: 0, sec: "" };
-  var push = function () { if (cur.units.length) pages.push(cur); cur = { units: [], h: 0, sec: "" }; };
+function _msxL_(b) {
+  var s = b && b.ly && b.ly.s || {}, g = function (k, d) { return s[k] === undefined ? d : s[k]; };
+  return { pb: g("pb", b && b.pb === true ? 1 : 0), kp: g("kp", b && b.kp === true ? 1 : 0), hd: g("hd", 0), sb: g("sb", 0), sw: g("sw", 50), w: g("w", 100), fs: g("fs", 100), sc: g("sc", 100), n: g("n", 1), tw: g("tw", 100), tx: g("tx", 0), th: g("th", 0), sp: g("tsp", 0) };
+}
+function _msxFs_(html, f) {
+  if (Math.abs(f - 1) < 0.01) return html;
+  return html.replace(/<(p|li|td|th|blockquote|h3|h4)\b([^>]*)>/g, function (m, t, a) {
+    var st = "font-size:" + Math.round((t === "h3" ? 22 : t === "h4" ? 20 : 16) * f) + "px;";
+    return a.indexOf(' style="') >= 0 ? "<" + t + a.replace(' style="', ' style="' + st) + ">" : "<" + t + ' style="' + st + '"' + a + ">";
+  });
+}
+function _msxImg_(v, W, ml, H, page) {
+  var px = Math.max(60, page * W / 100 - 12), cp = v.html.indexOf("</table><p") > 0, hi = H ? Math.max(40, H - (cp ? 72 : 40)) : 0, ar = v.ar || 0, x = hi && ar ? Math.max(5, Math.min(100, Math.round(hi * ar / px * 100))) : 100;
+  var html = v.html.replace(/<table style="width:\d+%;">/, '<table style="width:' + W + "%;" + (ml ? "margin-left:" + ml + "%;" : "") + '">');
+  html = html.replace(/<td>(<img )/, hi ? '<td style="height:' + hi + 'px;text-align:center;vertical-align:middle;">$1' : "<td>$1").replace(/<img ([^>]*?)(?: style="[^"]*")?\s*\/?>/, function (m, a) { return "<img " + a + ' style="max-width:100%;width:' + x + '%;" />'; });
+  html = html.replace(/<\/tbody><\/table><p[^>]*>([\s\S]*)<\/p>$/, '<tr><td style="text-align:center;">$1</td></tr></tbody></table>');
+  return { html: html, h: H || Math.round(px / (ar || 1.5)) + 56 };
+}
+function _msxBox_(html, W, ml, H, S) {
+  return '<table class="customCells" style="width:' + W + "%;" + (ml ? "margin-left:" + ml + "%;" : "") + (H ? "height:" + H + "px;" : "") + '"><tbody><tr><td style="border:0px solid transparent;vertical-align:top;background-color:' + S.cPg + ';">' + html + "</td></tr></tbody></table>";
+}
+function _msxCols_(html, n) {
+  var a = html.match(/<li[^>]*>[\s\S]*?<\/li>/g) || [], out = "";
+  if (n < 2 || a.length < 2) return html;
+  for (var i = 0; i < a.length; i += n) {
+    out += "<tr>";
+    for (var j = 0; j < n; j++) out += '<td style="width:' + Math.floor(100 / n) + '%;">' + (a[i + j] ? a[i + j].replace(/^<li[^>]*>|<\/li>$/g, "") : "&nbsp;") + "</td>";
+    out += "</tr>";
+  }
+  return html.replace(/<ul>[\s\S]*<\/ul>/, '<table style="width:100%;"><tbody>' + out + "</tbody></table>");
+}
+function _msxGroup_(G, S, inPair) {
+  var L = _msxL_(G.b), us = G.us, t = G.b && G.b.t, img = t === "img" || t === "anim", sp = !inPair && L.sp === 1, page = sp ? 920 : 460, out = [];
+  if (us.some(function (v) { return v.embed; })) {
+    us.forEach(function (v) {
+      var s = v.x && v.x.ly && v.x.ly.s || {};
+      if (v.embed && s.h) { v.eh = Math.max(120, Math.round(S.cap * s.h / 100)); v.h = v.eh + 24; }
+      if (v.embed && s.sp === 1 && !inPair) v.span = 1;
+      v.html = v.embed ? v.html : _msxFs_(v.html, L.fs * L.sc / 10000);
+      out.push(v);
+    });
+  } else {
+    var f = L.fs * L.sc / 10000, H = L.th ? Math.round(S.cap * L.th / 100) : 0, tw = sp ? 100 : L.tw, vw = Math.min(100, img ? L.w : L.w * L.sc / 100), W = Math.max(10, Math.round(tw * vw / 100)), ml = sp ? 0 : L.tx > 0 ? L.tx : vw < 100 ? Math.round((tw - W) / 2) : 0;
+    if (img) {
+      var mm = us.length > 1 && (W < 100 || ml || H || sp);
+      us.forEach(function (v) {
+        if (v.t === "img" && (W < 100 || ml || H || sp)) { var r = mm ? _msxImg_(v, 100, 0, Math.round(H / us.length), page * W / 100) : _msxImg_(v, W, ml, H, page); v.html = r.html; v.h = r.h; }
+        out.push(v);
+      });
+      if (mm) out = [{ k: us[0].k, bi: us[0].bi, t: "img", h: us.reduce(function (a, v) { return a + v.h; }, 0), html: _msxBox_(us.map(function (v) { return v.html; }).join(""), W, ml, 0, S) }];
+    } else {
+      if (t === "drug" && L.n > 1) us.forEach(function (v) { v.html = _msxCols_(v.html, L.n); });
+      us.forEach(function (v) { v.html = _msxFs_(v.html, f); if (f !== 1 || sp) v.h = Math.round(v.h * f * f / (sp ? 2 : 1)); });
+      if (W < 100 || ml || H) {
+        var hs = us.reduce(function (a, v) { return a + v.h; }, 0);
+        out.push({ k: us[0].k, bi: us[0].bi, t: "raw", h: Math.max(H, Math.round(hs * 100 / W)), html: _msxBox_(us.map(function (v) { return v.html; }).join(""), W, ml, H, S) });
+      } else out = us;
+    }
+    if (sp) out = [{ k: out[0].k, bi: out[0].bi, t: "raw", span: 1, h: out.reduce(function (a, v) { return a + v.h; }, 0), html: out.map(function (v) { return v.html; }).join("") }];
+  }
+  if (!inPair && L.pb) out[0].newPage = true;
+  if (!inPair && L.kp && out.length > 1) out[0].kh = out.reduce(function (a, v) { return a + v.h; }, 0);
+  return out;
+}
+function _msxBody_(vs, bs, S) {
+  var gs = [], out = [];
+  vs.forEach(function (v) {
+    var g = gs[gs.length - 1];
+    if (g && v.bi !== undefined && g.bi === v.bi) g.us.push(v); else gs.push({ bi: v.bi, b: v.bi === undefined ? null : bs[v.bi] || null, us: [v] });
+  });
+  gs = gs.filter(function (g) { return !_msxL_(g.b).hd; });
+  var emb = function (g) { return g.us.some(function (v) { return v.embed; }); };
+  for (var i = 0; i < gs.length; i++) {
+    var L = _msxL_(gs[i].b), n = gs[i + 1];
+    if (L.sb && n && !L.sp && !_msxL_(n.b).sp && !emb(gs[i]) && !emb(n)) {
+      var sw = Math.max(20, Math.min(80, L.sw)), jn = function (a) { return a.map(function (v) { return v.html; }).join(""); }, ht = function (a, w) { return a.reduce(function (x, v) { return x + v.h; }, 0) * (a[0].t === "img" ? w / 100 : 100 / w); };
+      var a = _msxGroup_(gs[i], S, true), c = _msxGroup_(n, S, true), ha = jn(a), hc = jn(c);
+      var td = function (w, h) { return '<td style="width:' + w + "%;border:0px solid transparent;vertical-align:top;background-color:" + S.cPg + ';">' + h + "</td>"; };
+      out.push({ k: a[0].k, bi: gs[i].bi, t: "raw", newPage: !!L.pb, h: Math.round(Math.max(ht(a, sw), ht(c, 100 - sw))), pair: { a: { bi: gs[i].bi, html: ha }, c: { bi: n.bi, html: hc }, sw: sw }, html: '<table class="customCells" style="width:100%;"><tbody><tr>' + td(sw, ha) + td(100 - sw, hc) + "</tr></tbody></table>" });
+      i++;
+      continue;
+    }
+    _msxGroup_(gs[i], S, false).forEach(function (v) { out.push(v); });
+  }
+  return out;
+}
+function _msxPages_(units, cap) {
+  var nw = function () { return { units: [], h: 0, sec: "" }; }, pages = [], cur = nw(), tops = {};
+  var top = function () { return tops[Math.floor(pages.length / 2)]; }, cp = function () { var t = top(); return t ? Math.max(120, cap - t.h) : cap; };
+  var push = function (f) { if (cur.units.length || cur.top || f) pages.push(cur); cur = nw(); };
   for (var i = 0; i < units.length; i++) {
-    var u = units[i], need = u.h;
-    if (u.keep && units[i + 1]) need += units[i + 1].embed ? units[i + 1].h : Math.min(units[i + 1].h, 120);
+    var u = units[i];
+    if (u.span) {
+      if (u.newPage && (cur.units.length || cur.top)) push();
+      if (cur.top && !cur.units.length && top().h + u.h <= cap * 1.2) { cur.top.push(u); top().h += u.h; continue; }
+      var lift = [], sec = "";
+      if (pages.length % 2 === 0 && !cur.top && cur.h + u.h <= cap * 1.2) { lift = cur.units; sec = cur.sec; cur = nw(); }
+      else {
+        var z = cur.units[cur.units.length - 1];
+        if (z && z.keep) { lift = [cur.units.pop()]; cur.h -= z.h; sec = z.sec || ""; }
+        push();
+        if (pages.length % 2) push(true);
+      }
+      cur.top = lift.concat([u]); cur.sec = sec || u.sec || "";
+      tops[Math.floor(pages.length / 2)] = { h: cur.top.reduce(function (a, x) { return a + x.h; }, 0) };
+      continue;
+    }
+    var tp = top();
+    if (tp && cap - tp.h < 120 && !cur.units.length) { push(true); if (pages.length % 2) push(true); }
+    var need = u.h;
+    if (u.keep && units[i + 1] && !units[i + 1].span) need += units[i + 1].embed ? units[i + 1].h : Math.min(units[i + 1].h, 120);
     if (u.newPage && cur.units.length) push();
-    if (u.kh && cur.units.length && cur.h + Math.min(u.kh, cap) > cap) push();
-    if (cur.h + need > cap && cur.units.length) {
+    if (u.kh && cur.units.length && cur.h + Math.min(u.kh, cp()) > cp()) push();
+    if (cur.h + need > cp() && cur.units.length) {
       var tail = cur.units.length > 1 && cur.units[cur.units.length - 1].keep ? cur.units.pop() : null;
       if (tail) cur.h -= tail.h;
       push();
@@ -17003,9 +17110,124 @@ function msePaginate(units) {
     cur.units.push(u); cur.h += u.h;
   }
   push();
-  if (pages.length % 2) pages.push({ units: [], h: 0, sec: "" });
+  if (pages.length % 2) pages.push(nw());
   return pages;
 }
+function msePaginate(units) { return _msxPages_(units, MSE.S.cap); }
+function msvPages(ch) {
+  var c = { no: ED.chapters.indexOf(ch) + 1, name: ch.name, titles: (ED.titles[ch.id] || []).map(function (x) { return { id: x.id, name: x.name || "", lv: x.lv === 2 || x.lv === 3 ? x.lv : 1, pb: lyVal(x, "s", "pb") === 1 ? "new" : "", units: msvUnits(x), bs: x.blocks || [] }; }) };
+  return { c: c, pages: msePaginate(mseChapterUnits(c)) };
+}
+function msxOk() { return backAtLeast(12, 40); }
+function msxOpen() { PBV.dev = "ms"; pbOpen(); }
+function msxFill(d, my) {
+  var ch = edCh(PBV.cid); if (!ch) { pbClose(); return; }
+  var w = $("#pbWait");
+  msvLoad();
+  if (MSE.load) { if (w) w.textContent = "讀取微軟版的設定中…"; setTimeout(function () { if (my === PBV.seq) msxFill(d, my); }, 200); return; }
+  if (MSE.err) { if (w) w.textContent = "❌ " + MSE.err; return; }
+  var S = MSE.S, r = msvPages(ch), pages = r.pages, X = 15 + S.pad, fw = 490 - 2 * X;
+  var css = d.getElementById("msxcss") || d.head.appendChild(d.createElement("style"));
+  css.id = "msxcss"; css.textContent = MSE_CSS;
+  d.documentElement.style.cssText = "height:auto;overflow:auto"; d.body.style.cssText = "height:auto;min-height:100%;overflow:visible;background:#f3f2f1;padding:12px 0 24px";
+  var flow = h("div", { class: "msx-flow mse-pg", style: "left:" + X + "px;line-height:" + S.lh / 10 }), done = {}, seen = {}, tk = 0;
+  var mk = function (b, bi, tid, html, L, frag) {
+    var e = h("div", { class: "msx-b", html: mseTight(html) }), t = edTitle(tid), key = tid + ":" + bi;
+    pbMarkB(e, b, { lead: !done[tid] || done[tid] === key, t: t });
+    if (!done[tid]) done[tid] = key;
+    if (L.fs !== 100) { e.classList.add("lyfs"); e.style.fontSize = (L.fs / 100).toFixed(2) + "em"; }
+    if (!frag && (L.tw < 100 || L.tx || L.th || L.sp || L.sc !== 100 || L.w !== 100)) e.classList.add("lygz");
+    if (L.pb && !frag && !(e._pbI || {}).lead) e.classList.add("pgbrk");
+    if (L.kp) e.classList.add("pgkeep");
+    if (L.sp) e.classList.add("lysp", "lysp-on");
+    return e;
+  };
+  var put = function (box, us) {
+    var last = null;
+    us.forEach(function (u) {
+      if (u.head) {
+        var hd = h("div", { class: "msx-t", html: u.html }), x = edTitle(u.tid);
+        if (x) { pbMarkT(hd, x, tk++); if (u.newPage && tk > 1) hd.classList.add("pgbrk"); }
+        box.appendChild(hd); last = null; return;
+      }
+      var tt = u.tid && edTitle(u.tid), bs = tt && tt.blocks || [], b = u.bi === undefined ? null : bs[u.bi];
+      if (!b) { box.appendChild(h("div", { html: mseTight(u.html) })); last = null; return; }
+      if (u.pair) {
+        var p = u.pair, g = h("div", { class: "msx-p lysb", style: "display:grid;gap:8px;grid-template-columns:" + p.sw + "fr " + (100 - p.sw) + "fr" }, [mk(b, u.bi, u.tid, p.a.html, _msxL_(b)), mk(bs[p.c.bi], p.c.bi, u.tid, p.c.html, _msxL_(bs[p.c.bi]))]);
+        if (u.newPage) g.firstElementChild.classList.add("pgbrk");
+        box.appendChild(g); last = null; return;
+      }
+      if (!last || last._pbB !== b) { var id = u.tid + ":" + u.bi; last = mk(b, u.bi, u.tid, "", _msxL_(b), !!seen[id]); seen[id] = 1; box.appendChild(last); }
+      if (!u.embed) { last.insertAdjacentHTML("beforeend", mseTight(u.html)); return; }
+      var e = h("div", { class: "xemb msx-e", "data-pbx": "1", style: "width:100%;height:" + (u.eh || 520) + "px" }, ["📄 附件（PDF 會直接嵌在這裡）"]);
+      e._pbX = (b.items || [])[u.xi]; e._pbBl = last; last.appendChild(e);
+    });
+  };
+  pages.forEach(function (p, i) {
+    var pg = h("div", { class: "msx-pg", style: "width:" + fw + "px;margin-right:" + 2 * X + "px" });
+    if (p.top) { var tp = h("div", { class: "msx-top", style: "width:" + (2 * fw + 2 * X) + "px;background:" + S.cPg }); put(tp, p.top); pg.appendChild(tp); }
+    if (i % 2 && pages[i - 1].top) pg.appendChild(h("div", { class: "msx-gap" }));
+    put(pg, p.units);
+    flow.appendChild(pg);
+  });
+  var mkL = h("div", { class: "pbmk", "aria-hidden": "true" }), cvl = h("div", { class: "pbcv", "aria-hidden": "true" });
+  [mkL, cvl].forEach(function (x) { x.style.left = X + "px"; x.style.top = "14px"; x.style.width = fw + "px"; x.style.height = "100%"; });
+  var vp = h("div", { class: "rbk-vp msx-vp", style: "background:" + S.cPg }, [h("div", { class: "msx-sp" }), flow, mkL, cvl]);
+  var nav = h("div", { class: "mse-nav", id: "msxnav", style: "background:" + S.cNav });
+  var arP = h("button", { class: "rbk-arw p msx-ar", type: "button", "aria-label": "上一頁" }, ["‹"]), arN = h("button", { class: "rbk-arw n msx-ar", type: "button", "aria-label": "下一頁" }, ["›"]);
+  var stage = h("div", { class: "msx-st" }, [nav, h("div", { class: "msx-row" }, [arP, vp, arN])]);
+  d.body.appendChild(stage);
+  PBV.doc = d; PBV.flow = flow; PBV.mk = mkL; PBV.cvl = cvl; PBV.rbk = stage; PBV.stage = stage; PBV.arP = arP; PBV.arN = arN; PBV.msp = pages; PBV.mst = r.c;
+  pbDocOn(d);
+  flow.addEventListener("load", function () { pbSoon(); }, true);
+  if (w) w.remove();
+  pbLay(true);
+}
+function msxLay(first) {
+  var S = MSE.S, X = 15 + S.pad, g = PBV.g = { two: true, P: 490, W: 980, PH: S.cap + 28, X: X, Y: 14, NB: 0, G: 0, pitch: 490, fw: 490 - 2 * X, fh: S.cap + 28, tight: false };
+  PBV.flow.style.setProperty("--fh", g.fh + "px");
+  PBV.n = PBV.msp.length;
+  $$(".msx-top", PBV.flow).forEach(function (t) { var n = t.parentNode.nextElementSibling, s = n && n.querySelector(".msx-gap"); if (s) s.style.height = t.offsetHeight + "px"; });
+  var f = first && PBV.focus ? pbFind(PBV.focus) : null;
+  if (f) { pbGo(pbCol(f)); pbFlash(f); } else pbGo(PBV.k);
+  if (first) PBV.focus = null;
+}
+function msxFit() {
+  var ps = PBV.flow.children, a = ps[PBV.k], b = ps[PBV.k + 1], S = MSE.S, L = PBV.msp[PBV.k] || {}, R = PBV.msp[PBV.k + 1] || {}, sec = L.sec || R.sec || "";
+  $(".msx-vp", PBV.doc).style.height = Math.max(Math.round(S.cap * 0.75), a ? a.offsetHeight : 0, b ? b.offsetHeight : 0) + 28 + "px";
+  var nav = $("#msxnav", PBV.doc); nav.innerHTML = "";
+  nav.appendChild(h("span", {}, [S.icon + "第" + PBV.mst.no + "章 " + PBV.mst.name + " ", sec ? h("span", { class: "cur", style: "background:" + S.cCur }, [sec]) : null, h("span", { class: "dim" }, ["　第 " + (PBV.k + 1) + "–" + (PBV.k + 2) + " 頁／共 " + PBV.n + " 頁"])]));
+  nav.appendChild(h("span", { class: "dim" }, ["‹ 上一頁 ｜ 🏠 目錄 ｜ 下一頁 ›"]));
+}
+
+function msxBoxOf(el) { var t = el.firstElementChild; return el.classList.contains("lygz") && t && t.tagName === "TABLE" && el.children.length === 1 ? t : el; }
+function msxRaw(el) {
+  if (el._msxR) return;
+  el._msxR = 1;
+  var t = msxBoxOf(el);
+  if (t !== el) { t.style.width = "100%"; t.style.marginLeft = "0"; t.style.height = ""; }
+  $$("img", el).forEach(function (im) { var c = im.parentNode; if (c && c.tagName === "TD") c.style.height = ""; im.style.width = "100%"; });
+}
+function msxTz(D, z) {
+  msxRaw(D.el);
+  lyGz(D.el, z);
+  if (D.el.closest(".msx-top")) D.el.style.setProperty("width", D.sp ? "100%" : Math.round(PBV.g.fw * z.tw / 100) + "px", "important");
+}
+function pbDocOn(d) {
+  if (d._pbOn) return;
+  d._pbOn = 1;
+  d.addEventListener("click", pbClick, true);
+  ["dblclick", "auxclick", "contextmenu", "submit"].forEach(function (k) { d.addEventListener(k, function (e) { e.preventDefault(); e.stopPropagation(); }, true); });
+  d.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" || e.key === " ") { var a = d.activeElement, t = a && a !== d.body && a.closest ? a.closest("[data-pbk]") : null; e.preventDefault(); if (t) { var r = t.getClientRects()[0] || t.getBoundingClientRect(); pbPick(t, r.left + 8, r.top + 8); } return; }
+    pbKey(e);
+  }, true);
+  d.addEventListener("wheel", pbWheel, { passive: false });
+  d.addEventListener("pointermove", pbCvMove);
+  d.addEventListener("pointerup", pbCvUp);
+  d.addEventListener("pointercancel", function (e) { if (PBV.drag) pbDragEnd(e, true); });
+}
+
 function msvHash(s) {
   var h2 = 2166136261;
   for (var i = 0; i < s.length; i++) { h2 ^= s.charCodeAt(i); h2 = Math.imul(h2, 16777619); }
@@ -17035,7 +17257,7 @@ function msvRuns(runs) {
 function msvImg(p, K, svg) {
   if (!p || (!p.url && !svg)) return null;
   var m = /^(\d+):(\d+)$/.exec(String(p.ar || "")), hh = m ? 460 * (+m[2]) / (+m[1]) : 300;
-  return { k: K("I", p.kf || p.fid || p.url || ""), t: "img", src: svg ? "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg) : p.url, x: String(p.cap || ""), h: Math.min(hh, 480) + (p.cap ? 30 : 0) + 56 };
+  return { k: K("I", p.kf || p.fid || p.url || ""), ar: m ? m[1] / m[2] : 0, t: "img", src: svg ? "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg) : p.url, x: String(p.cap || ""), h: Math.min(hh, 480) + (p.cap ? 30 : 0) + 56 };
 }
 function msvTable(t, K) {
   var rows = t.rows || [], skip = {}, mg = {}, nc = 0, len = [];
@@ -17107,7 +17329,7 @@ function msvBlock(b, K) {
   else if (b.t === "link") (b.items || []).filter(function (it) { return it.u; }).forEach(function (it) {
     var file = /\/file\/d\/[\w-]{20,}|[?&]id=[\w-]{20,}/.test(it.u);
     out.push({ k: K("K", it.u), t: "raw", h: 34, keep: file, html: "<p>" + (file ? "📄" : "🔗") + ' <a href="#">' + mseEsc(it.t || it.n || it.u) + "</a>" + (it.t && it.n ? "　" + mseEsc(it.n) : "") + "</p>" });
-    if (file) out.push({ k: K("E", it.u), t: "embed", h: 544 });
+    if (file) out.push({ k: K("E", it.u), t: "embed", h: 544, x: it, xi: (b.items || []).indexOf(it) });
   });
   else if (b.t === "drug") {
     var d = (b.items || []).map(function (x) { return "<li>" + mseEsc(x.brand || x.name || "") + (x.chName ? "（" + mseEsc(x.chName) + "）" : "") + "</li>"; });
@@ -17119,7 +17341,7 @@ function msvUnits(t) {
   var sig = JSON.stringify(t.blocks || []) + "|" + MSE.S.lh + "|" + MSE.S.pg + "|" + MSE.S.pad + "|" + MSE.S.ht + "|" + MSE.S.hb, c = MSE.uc[t.id];
   if (c && c.sig === sig) return c.u;
   var K = msvKeyer(t.id), out = [];
-  (t.blocks || []).forEach(function (b) { if (b.only !== "line" && !b.nms) out = out.concat(msvBlock(b, K)); });
+  (t.blocks || []).forEach(function (b, bi) { if (b.only !== "line" && !b.nms) out = out.concat(msvBlock(b, K).map(function (u) { u.bi = bi; return u; })); });
   MSE.uc[t.id] = { sig: sig, u: out };
   return out;
 }
@@ -17215,7 +17437,7 @@ function msvCtl(box) {
   ic.oninput = function () { S.icon = ic.value || M.D.def.icon; msvDirty(); };
   var hr = h("input", { type: "checkbox" }); hr.checked = !!S.hr;
   hr.onchange = function () { S.hr = hr.checked ? 1 : 0; msvDirty(); };
-  box.appendChild(h("div", { class: "msv-h" }, [lbl("二", "微軟版樣式（整本）"), h("span", { id: "msvst", class: "muted", "aria-live": "polite" }, [M.msg || ""])]));
+  box.appendChild(h("div", { class: "msv-h" }, [lbl("二", "微軟版樣式（整本）"), h("span", { id: "msvst", class: "muted", "aria-live": "polite" }, [M.msg || ""]), msxOk() ? btn("📖 拖拉排版", msxOpen, "sm") : null]));
   var gs = h("div", { class: "msv-gs" }); box.appendChild(gs);
   gs.appendChild(grp("a", "標題與間距", [rg("h1", "章名大小"), rg("h2", "標題大小"), rg("lh", "行距"), rg("pg", "段落間距", 2), rg("ht", "標題上方", 2), rg("hb", "標題下方", 2), rg("pad", "左右留白", 2), rg("ind", "編號縮排", 2), h("label", { class: "msv-c" }, [hr, h("span", {}, ["標題下加分隔線"])])]));
   gs.appendChild(grp("b", "頁面大小", [rg("cap", "每頁高度", 20), rg("pw", "每頁寬度"), rg("ar", "箭頭大小")]));
@@ -17233,12 +17455,10 @@ function msvPreview(body, meter, pvw) {
   if (kind !== "title" && kind !== "ch") { body.appendChild(h("div", { class: "pvempty" }, ["微軟版沒有這個畫面。", "選左邊的章元或標題就看得到。"])); return; }
   var t = kind === "title" ? edTitle(ED.cur.id) : null, ch = edCh(t ? t.ch : ED.cur.id);
   if (!ch) return;
-  var M = MSE, S = M.S, no = ED.chapters.indexOf(ch) + 1;
-  var c = { no: no, name: ch.name, titles: (ED.titles[ch.id] || []).map(function (x) { return { id: x.id, name: x.name || "", lv: x.lv === 2 || x.lv === 3 ? x.lv : 1, pb: x.pb === true ? "new" : "", units: msvUnits(x) }; }) };
-  var pages = msePaginate(mseChapterUnits(c)), n = pages.length / 2, at = kind + ":" + ED.cur.id;
+  var M = MSE, S = M.S, r = msvPages(ch), c = r.c, no = c.no, pages = r.pages, n = pages.length / 2, at = kind + ":" + ED.cur.id;
   if (M.at !== at) {
     M.at = at; M.sp = 0;
-    if (t) for (var i = 0; i < pages.length; i++) if (pages[i].units.some(function (u) { return u.tid === t.id; })) { M.sp = Math.floor(i / 2); break; }
+    if (t) for (var i = 0; i < pages.length; i++) if (pages[i].units.concat(pages[i].top || []).some(function (u) { return u.tid === t.id; })) { M.sp = Math.floor(i / 2); break; }
   }
   M.sp = Math.max(0, Math.min(n - 1, M.sp));
   var go = function (d) { M.sp += d; refreshPreview(); }, nar = pvw < 640, W = nar ? 490 : 980;
@@ -17248,7 +17468,8 @@ function msvPreview(body, meter, pvw) {
   var nav = h("div", { class: "mse-nav", style: "background:" + S.cNav }, [h("span", {}, [S.icon + "第" + no + "章 " + ch.name + " ", sec ? h("span", { class: "cur", style: "background:" + S.cCur }, [sec]) : null, h("span", { class: "dim" }, ["　第 " + (M.sp * 2 + 1) + "–" + (M.sp * 2 + 2) + " 頁／共 " + pages.length + " 頁"])]), nar ? null : h("span", { class: "dim" }, ["‹ 上一頁 ｜ 🏠 目錄 ｜ 下一頁 ›"])]);
   var gb = function (d, x) { var b = btn(x, function () { go(d); }, "sm"); b.disabled = d < 0 ? M.sp === 0 : M.sp >= n - 1; return b; };
   if (nar) body.appendChild(h("div", { class: "msv-go" }, [gb(-1, "‹ 上一頁"), gb(1, "下一頁 ›")]));
-  var bk = h("div", { class: "mse-bk", style: "width:" + W + "px" }, [nav, nar ? h("div", {}, [pg(L), R.units.length ? pg(R) : null]) : h("div", { class: "mse-sp", style: "min-height:" + Math.round(S.cap * 0.75) + "px" }, [sd(-1, "‹"), pg(L), pg(R), sd(1, "›")])]);
+  var tp = L.top ? h("div", { class: "mse-pg", style: "margin:0 auto;width:" + (nar ? 100 : 2 * S.pw) + "%;background:" + S.cPg + ";padding:8px " + S.pad + "px;line-height:" + S.lh / 10, html: mseTight(L.top.map(function (u) { return u.html; }).join("")) }) : null;
+  var bk = h("div", { class: "mse-bk", style: "width:" + W + "px" }, [nav, tp, nar ? h("div", {}, [pg(L), R.units.length ? pg(R) : null]) : h("div", { class: "mse-sp", style: "min-height:" + Math.round(S.cap * 0.75) + "px" }, [sd(-1, "‹"), pg(L), pg(R), sd(1, "›")])]);
   var z = Math.min(1, (pvw - 28) / W); if (z < 1) bk.style.zoom = z.toFixed(3);
   Array.prototype.forEach.call(bk.querySelectorAll("a"), function (a) { a.onclick = function (e) { e.preventDefault(); }; });
   body.appendChild(h("div", { class: "msv-w" }, [bk]));
@@ -17970,9 +18191,9 @@ function blockEditor(t, b, i) {
   var cpB = btn("📋 複製", function () { edClipBlocks(t, [i]); }, "sm cpb");
   cpB.title = "複製這一塊（文字、圖片、表格…格式都帶著）：到要放的標題，點一下某一塊，按最上面的「📌 貼上整塊」（會放在那一塊後面）";
   var lead1 = (t.blocks || []).filter(function (x) { return !_yzOnlyHide_(x, "web"); })[0] === b;
-  var lyN = b.ly && typeof b.ly === "object" ? ["p", "t", "m"].filter(function (k) { return b.ly[k] && typeof b.ly[k] === "object" && Object.keys(b.ly[k]).length; }) : [];
-  var hdN = typeof lyVal === "function" ? ["p", "t", "m"].filter(function (k) { return lyVal(b, k, "hd") === 1; }) : [];
-  var pbTag = b.pb === true || b.kp === true || lyN.length ? h("button", { class: "btn sm pbtag", type: "button", title: "網頁翻頁的設定：按了打開「📖 翻頁預覽」（在那裡改）", onclick: function () { pbOpen({ tid: t.id, b: b }); } }, [[b.pb === true ? (lead1 ? "✂ 換頁（第一塊不用）" : "✂ 網頁從這裡換頁") : "", b.kp === true ? "🔗 不切開" : "", hdN.length ? "🙈 翻頁時隱藏（" + hdN.map(function (k) { return { p: "電腦", t: "平板", m: "手機" }[k]; }).join("、") + "）" : "", lyN.length ? "🎨 畫布（" + lyN.map(function (k) { return { p: "電腦", t: "平板", m: "手機" }[k]; }).join("、") + "自己排）" : ""].filter(Boolean).join("・")]) : null;
+  var lyN = b.ly && typeof b.ly === "object" ? ["p", "t", "m", "s"].filter(function (k) { return b.ly[k] && typeof b.ly[k] === "object" && Object.keys(b.ly[k]).length; }) : [];
+  var hdN = typeof lyVal === "function" ? ["p", "t", "m", "s"].filter(function (k) { return lyVal(b, k, "hd") === 1; }) : [];
+  var pbTag = b.pb === true || b.kp === true || lyN.length ? h("button", { class: "btn sm pbtag", type: "button", title: "網頁翻頁的設定：按了打開「📖 翻頁預覽」（在那裡改）", onclick: function () { pbOpen({ tid: t.id, b: b }); } }, [[b.pb === true ? (lead1 ? "✂ 換頁（第一塊不用）" : "✂ 網頁從這裡換頁") : "", b.kp === true ? "🔗 不切開" : "", hdN.length ? "🙈 翻頁時隱藏（" + hdN.map(function (k) { return { p: "電腦", t: "平板", m: "手機", s: "微軟版" }[k]; }).join("、") + "）" : "", lyN.length ? "🎨 畫布（" + lyN.map(function (k) { return { p: "電腦", t: "平板", m: "手機", s: "微軟版" }[k]; }).join("、") + "自己排）" : ""].filter(Boolean).join("・")]) : null;
   var head = h("div", { class: "bh" }, [(b.t === "img" && b.draw ? "繪圖" : b.t === "table" && tbIsRt(b) && (b.rows || []).every(function (r) { return (r || []).length === 1; }) ? "框" : KIND_NAME[b.t]) + "　#" + (i + 1), visSel, pbTag, h("span", { class: "sp" }),
     mrg, indLbl, decB, incB, brkBtn, cpB, btn("▲", function () { moveBlock(t, i, -1); }), btn("▼", function () { moveBlock(t, i, 1); }), delBtn]);
   var body = h("div", { class: "bb2" });
@@ -21103,8 +21324,8 @@ function bk62Sz() { return backAtLeast(12, 26); }
 function bk46Warn(what) {
   modal({ title: "⚠ 還不能用「" + what + "」", lines: ["藥戰手冊專案（Apps Script）的「02_藥戰手冊」還是舊的（第 46 批以前）：設了存不進去。", "請先把第 46 批的 02 貼上，「部署 → 管理部署作業 → ✏️ → 版本選新版本 → 部署」，再重新整理這一頁。"], buttons: [{ label: "知道了", cls: "sm pri" }] });
 }
-function pbLy() { return PBV.dev === "tab" ? "t" : PBV.dev === "ph" ? "m" : "p"; }
-function pbDevName(d) { d = d || pbLy(); return d === "t" ? "平板" : d === "m" ? "手機" : "電腦"; }
+function pbLy() { return PBV.dev === "ms" ? "s" : PBV.dev === "tab" ? "t" : PBV.dev === "ph" ? "m" : "p"; }
+function pbDevName(d) { d = d || pbLy(); return d === "s" ? "微軟版" : d === "t" ? "平板" : d === "m" ? "手機" : "電腦"; }
 function pbChapter() {
   if (!ED || ED.mode !== "ch" || !ED.cur) return null;
   if (ED.cur.kind === "ch") return edCh(ED.cur.id) || null;
@@ -21112,7 +21333,7 @@ function pbChapter() {
   return t ? edCh(t.ch) || null : null;
 }
 function pbSum(t) {
-  var a = [], nb = 0, nk = 0, cv = { p: 0, t: 0, m: 0 };
+  var a = [], nb = 0, nk = 0, cv = { p: 0, t: 0, m: 0, s: 0 };
   var cnt = function (o) { if (o && o.ly) Object.keys(cv).forEach(function (d) { if (o.ly[d]) cv[d]++; }); };
   cnt(t);
   (t.blocks || []).forEach(function (b) {
@@ -21123,7 +21344,7 @@ function pbSum(t) {
   if (t.pb === true) a.push("這一篇從新的一頁開始");
   if (nb) a.push(nb + " 處從那裡換到新的一頁");
   if (nk) a.push(nk + " 塊不要切開");
-  var c2 = [["p", "電腦"], ["t", "平板"], ["m", "手機"]].filter(function (x) { return cv[x[0]]; }).map(function (x) { return x[1] + " " + cv[x[0]] + " 處"; });
+  var c2 = [["p", "電腦"], ["t", "平板"], ["m", "手機"], ["s", "微軟版"]].filter(function (x) { return cv[x[0]]; }).map(function (x) { return x[1] + " " + cv[x[0]] + " 處"; });
   if (c2.length) a.push("畫布排了：" + c2.join("、"));
   return a.length ? a.join("、") : "還沒有設定（照自動排）";
 }
@@ -21138,11 +21359,11 @@ function pbOpen(focus) {
   if (!focus && ED.cur.kind === "title") { var t0 = edTitle(ED.cur.id); focus = { tid: ED.cur.id, b: t0 && ED.ab !== null && ED.ab !== undefined ? (t0.blocks || [])[ED.ab] || null : null }; }
   PBV.focus = focus || null;
   var lyOk = bk52Ly();
-  if (!lyOk && PBV.dev === "tab") PBV.dev = "pc";
+  if ((!lyOk && PBV.dev === "tab") || (!msxOk() && PBV.dev === "ms")) PBV.dev = "pc";
   var seg = h("div", { class: "seg pbseg", role: "group", "aria-label": "用哪一種畫面看" });
-  [["pc", "💻 電腦", "電腦（這一台的視窗大小）：兩頁一起看"], ["tab", "▭ 平板", lyOk ? "平板（iPad 的大小）：橫拿兩頁、直拿一頁（第 52 批）" : "平板：Apps Script 的 02 換成第 52 批以後才有"], ["ph", "📱 手機", "手機（大約 LINE 裡打開的大小）：一頁一頁"]].forEach(function (x) {
+  [["pc", "💻 電腦", "電腦（這一台的視窗大小）：兩頁一起看"], ["tab", "▭ 平板", lyOk ? "平板（iPad 的大小）：橫拿兩頁、直拿一頁（第 52 批）" : "平板：Apps Script 的 02 換成第 52 批以後才有"], ["ph", "📱 手機", "手機（大約 LINE 裡打開的大小）：一頁一頁"], ["ms", "🪟 微軟版", "微軟版（SharePoint）：兩頁一起看，版面另外存一份"]].forEach(function (x) {
     var b = h("button", { type: "button", "data-d": x[0], class: PBV.dev === x[0] ? "on" : "", "aria-pressed": PBV.dev === x[0] ? "true" : "false", title: x[2] }, [x[1]]);
-    if (x[0] === "tab" && !lyOk) b.disabled = true;
+    if ((x[0] === "tab" && !lyOk) || (x[0] === "ms" && !msxOk())) b.disabled = true;
     b.onclick = function () { if (PBV.dev === x[0]) return; PBV.dev = x[0]; $$("button", seg).forEach(function (y) { var on = y === b; y.classList.toggle("on", on); y.setAttribute("aria-pressed", on ? "true" : "false"); }); ori.hidden = x[0] !== "tab"; PBV.focus = pbAnchor(); pbModeNote(); pbClrLbl(); pbHint(); pbBuild(); };
     seg.appendChild(b);
   });
@@ -21152,7 +21373,7 @@ function pbOpen(focus) {
     b.onclick = function () { if (PBV.ori === x[0]) return; PBV.ori = x[0]; $$("button", ori).forEach(function (y) { var on = y === b; y.classList.toggle("on", on); y.setAttribute("aria-pressed", on ? "true" : "false"); }); PBV.focus = pbAnchor(); pbBuild(); };
     ori.appendChild(b);
   });
-  var cvb = h("button", { type: "button", class: "btn sm pbcvb" + (PBV.cv && lyOk ? " on" : ""), id: "pbCv", "aria-pressed": PBV.cv && lyOk ? "true" : "false", title: lyOk ? "畫布模式：拖、拉大小、並排、字的大小（電腦、平板、手機各排一份）" : "畫布模式：Apps Script 的 02 換成第 52 批以後才存得住" }, ["🎨 畫布模式"]);
+  var cvb = h("button", { type: "button", class: "btn sm pbcvb" + (PBV.cv && lyOk ? " on" : ""), id: "pbCv", "aria-pressed": PBV.cv && lyOk ? "true" : "false", title: lyOk ? "畫布模式：拖、拉大小、並排、字的大小（電腦、平板、手機、微軟版各排一份）" : "畫布模式：Apps Script 的 02 換成第 52 批以後才存得住" }, ["🎨 畫布模式"]);
   if (!lyOk) { cvb.disabled = true; PBV.cv = false; }
   cvb.onclick = function () { PBV.cv = !PBV.cv; try { localStorage.setItem("yz_pbcv", PBV.cv ? "1" : "0"); } catch (e) {  } cvb.classList.toggle("on", PBV.cv); cvb.setAttribute("aria-pressed", PBV.cv ? "true" : "false"); pbCvMode(); };
   var prev = h("button", { class: "btn sm pbnv", type: "button", id: "pbPrev", "aria-label": "上一頁", title: "上一頁（←）", onclick: function () { pbTurn(-1); } }, ["‹"]);
@@ -21177,7 +21398,7 @@ function pbOpen(focus) {
 function pbHint() {
   var el = $("#pbHint"); if (!el) return;
   el.textContent = PBV.cv
-    ? "🎨 畫布模式（" + pbDevName() + "）：滑鼠移到一塊上面，拖「⠿」：拖到下一頁＝從這一塊換頁、拖回上一頁＝拿掉這裡的換頁、拖到旁邊那一塊上＝左右並排；圖、嵌入框拉右下角「↘」改大小（嵌入框拉到隔壁頁＝↔ 跨兩頁）；" + (bk62Sz() ? "表格縮圖：上下左右四邊拉＝只改高或寬、四個角＝一起改（點表格可以選框裡的表格怎麼放）；其他每一塊（藥品卡片、表格、文字…）：右下角「↘」＝整塊等比例變大變小（字、圖一起），右邊「⟷」＝只拉寬（字的大小不變）；" : "") + "上面「A− A＋」＝那一頁的字。點一塊有更多選項" + (bk62Sz() ? "（藥品卡片：一排放幾張）" : "") + "。" + (pbLy() === "t" ? "平板沒另外排的地方照電腦的。" : pbLy() === "m" ? "手機：換頁照電腦的；並排、大小、字要另外排。" : "") + "改了一樣要「儲存」（或等自動存檔）；只有翻頁用（捲動、LINE 照舊）。"
+    ? "🎨 畫布模式（" + pbDevName() + "）：滑鼠移到一塊上面，拖「⠿」：拖到下一頁＝從這一塊換頁、拖回上一頁＝拿掉這裡的換頁、拖到旁邊那一塊上＝左右並排；圖、嵌入框拉右下角「↘」改大小（嵌入框拉到隔壁頁＝↔ 跨兩頁）；" + (bk62Sz() ? "表格縮圖：上下左右四邊拉＝只改高或寬、四個角＝一起改（點表格可以選框裡的表格怎麼放）；其他每一塊（藥品卡片、表格、文字…）：右下角「↘」＝整塊等比例變大變小（字、圖一起），右邊「⟷」＝只拉寬（字的大小不變）；" : "") + "上面「A− A＋」＝那一頁的字。點一塊有更多選項" + (bk62Sz() ? "（藥品卡片：一排放幾張）" : "") + "。" + (pbLy() === "t" ? "平板沒另外排的地方照電腦的。" : pbLy() === "m" ? "手機：換頁照電腦的；並排、大小、字要另外排。" : pbLy() === "s" ? "微軟版：換頁照電腦的；並排、大小、字要另外排，不會影響其他畫面。" : "") + "改了一樣要「儲存」（或等自動存檔）；只有翻頁用（捲動、LINE 照舊）。"
     : "點一塊內容（或標題）：選「✂ 從這裡換到新的一頁」或「🔗 這一塊不要切開」。藥品卡片本來就不會切開。改了跟其他修改一樣，要「儲存」（或等自動存檔）藥師才看得到；LINE 不受影響。每個人的螢幕大小不一樣，自然換頁的地方會差一點；你設的換頁每個人都一樣。" + (bk52Ly() ? "電腦、平板、手機各設各的（平板沒設的照電腦的）。要並排、拉大小、調字：按上面「🎨 畫布模式」。" : "");
 }
 function pbClrLbl() {
@@ -21212,6 +21433,7 @@ function pbKey(e) {
 }
 
 function pbSize() {
+  if (PBV.dev === "ms") { var bb = $("#pbBody"), bw = bb ? Math.max(200, bb.clientWidth - 16) : 1100, bh = bb ? Math.max(200, bb.clientHeight - 16) : 700, mw = Math.max(1084, Math.min(1400, bw)); return { w: mw, h: Math.round(mw * bh / bw), n: "微軟版" }; }
   if (PBV.dev === "ph") return { w: PB_PHONE.w, h: PB_PHONE.h, n: "手機" };
   if (PBV.dev === "tab") { var z = PB_TAB[PBV.ori === "p" ? "p" : "l"]; return { w: z.w, h: z.h, n: PBV.ori === "p" ? "平板（直拿）" : "平板（橫拿）" }; }
   return { w: Math.max(900, window.innerWidth), h: Math.max(560, window.innerHeight), n: "電腦" };
@@ -21256,6 +21478,7 @@ function pbRefresh(focus) {
   pbFill(d, my);
 }
 function pbFill(d, my) {
+  if (PBV.dev === "ms") { msxFill(d, my); return; }
   var c = edCh(PBV.cid); if (!c) { pbClose(); return; }
   var hb = edHb(), ts = _yzMergeView_(ED.titles[c.id] || []), mq = mqConf(ED.cat), bg = _yzChBg_(c), nm = c.name || "";
   var pg = h("section", { class: "pg book" + (bg ? " has-bg" : ""), "aria-label": nm });
@@ -21290,19 +21513,7 @@ function pbFill(d, my) {
   if (pw) tw.style.setProperty("--pwb", pw.offsetHeight + "px");
   if (tool) tw.style.setProperty("--pth", tool.offsetHeight + "px");
   PBV.doc = d; PBV.flow = flow; PBV.mk = mk; PBV.cvl = cvl; PBV.rbk = rbk; PBV.stage = stage; PBV.arP = arP; PBV.arN = arN;
-  if (!d._pbOn) {
-    d._pbOn = 1;
-    d.addEventListener("click", pbClick, true);
-    ["dblclick", "auxclick", "contextmenu", "submit"].forEach(function (k) { d.addEventListener(k, function (e) { e.preventDefault(); e.stopPropagation(); }, true); });
-    d.addEventListener("keydown", function (e) {
-      if (e.key === "Enter" || e.key === " ") { var a = d.activeElement, t = a && a !== d.body && a.closest ? a.closest("[data-pbk]") : null; e.preventDefault(); if (t) { var r = t.getClientRects()[0] || t.getBoundingClientRect(); pbPick(t, r.left + 8, r.top + 8); } return; }
-      pbKey(e);
-    }, true);
-    d.addEventListener("wheel", pbWheel, { passive: false });
-    d.addEventListener("pointermove", pbCvMove);
-    d.addEventListener("pointerup", pbCvUp);
-    d.addEventListener("pointercancel", function (e) { if (PBV.drag) pbDragEnd(e, true); });
-  }
+  pbDocOn(d);
   var W2 = d.defaultView;
   if (W2 && W2.MutationObserver) { PBV.mo = new W2.MutationObserver(function (ms) { if (ms.some(function (m) { return (!PBV.cvl || !PBV.cvl.contains(m.target)) && lySpMut(m); })) pbSoon(); }); PBV.mo.observe(flow, { childList: true, subtree: true }); }
   if (W2 && W2.ResizeObserver) { PBV.ro = new W2.ResizeObserver(function () { pbSoon(); }); PBV.ro.observe(rbk); }
@@ -21336,6 +21547,7 @@ function pbMarkB(el, b, info) { el.setAttribute("data-pbk", "b"); el._pbB = b; e
 function pbMarkT(hd, t, k) { hd.setAttribute("data-pbk", "t"); hd._pbT = t.id; hd._pbK = k; }
 
 function pbLay(first) {
+  if (PBV.dev === "ms") { if (PBV.flow && MSE && MSE.S) msxLay(first); return; }
   var d = PBV.doc, rbk = PBV.rbk; if (!d || !rbk || !rbk.isConnected) return;
   var br = rbk.getBoundingClientRect(), g = bkGeom(Math.floor(br.width), Math.floor(br.height), d.documentElement.clientWidth, pbLy());
   if (!g) { PBV.g = null; $("#pbWhere").textContent = "畫面太矮，排不下（藥師那邊會改成捲動的看）"; return; }
@@ -21377,9 +21589,11 @@ function pbGo(k) {
   if (PBV.arN) PBV.arN.disabled = last;
   pbMarks();
   pbCvOff(); pbTools();
+  if (PBV.dev === "ms") msxFit();
 }
 function pbTurn(dir) { if (!PBV.g) return; pbMenuClose(); pbGo(PBV.k + dir * (PBV.g.two ? 2 : 1)); }
 function pbWheel(e) {
+  if (PBV.dev === "ms") return;
   e.preventDefault();
   var dl = Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX, now = Date.now();
   if (Math.abs(dl) < 8 || now - PBV.wh < 380) return;
@@ -21517,7 +21731,7 @@ function pbPick(el, cx, cy, xe) {
           if (inPair) items.push(choose("左邊寬：", [[33, "1/3"], [50, "一半"], [67, "2/3"]], lyVal(left._pbB, d, "sw"), function (v) { pbLyDo(left._pbB, "sw", v, "左右並排：左邊 " + (v === 50 ? "一半" : v === 33 ? "1/3" : "2/3")); }, "pbm-sw"));
           if (xe && xe._pbX) {
             var X = xe._pbX, w0 = lyGet(X, d, "w"), h0 = lyGet(X, d, "h"), sp0 = lyGet(X, d, "sp") === 1, two2 = !!(PBV.g && PBV.g.two), spOk = pbSpOk(xe);
-            var wOpts = [[50, "一半"], [75, "3/4"], [100, "整欄"]];
+            var wOpts = d === "s" ? [[100, "整欄"]] : [[50, "一半"], [75, "3/4"], [100, "整欄"]];
             if (spOk || sp0) wOpts.push(["sp", "↔ 跨兩頁"]);
             items.push(choose("嵌入框寬：", wOpts, sp0 ? "sp" : w0 === undefined ? lyVal(X, d, "w") : w0, function (v) { if (v === "sp") pbLySp(X, xe, true); else pbLyX(X, xe, "w", v); }, "pbm-xw"));
             if (sp0 && !two2) items.push(note("↔ 跨兩頁：兩頁的畫面（電腦、平板橫拿）才跨；一頁一頁的時候照整欄"));
@@ -21558,7 +21772,7 @@ function pbPick(el, cx, cy, xe) {
     }
   }
   if (stale) { toast("手冊剛剛更新了：預覽重新排好了，再點一次"); PBV.focus = pbAnchor(); pbBuild(); return; }
-  if (lyOk && d !== "p") items.unshift(note(d === "t" ? "▭ 平板：沒另外設的照電腦的" : "📱 手機：換頁、不要切開照電腦的；並排、大小、字照自動（要改就在這裡設）"));
+  if (lyOk && d !== "p") items.unshift(note(d === "s" ? "🪟 微軟版：換頁、不要切開照電腦的；大小、並排、字另外排。SharePoint 的框不能捲動，內容比框長時框會自己變高" : d === "t" ? "▭ 平板：沒另外設的照電腦的" : "📱 手機：換頁、不要切開照電腦的；並排、大小、字照自動（要改就在這裡設）"));
   PBV.sel = el; el.classList.add("pbsel");
   var m = h("div", { class: "pbmenu", role: "menu", "aria-label": head }, [h("div", { class: "pbm-h" }, [head + (lyOk ? "（" + pbDevName(d) + "）" : "")])].concat(items).concat([h("button", { type: "button", class: "btn sm pbm-x", onclick: pbMenuClose }, ["關閉"])]));
   document.body.appendChild(m);
@@ -21579,7 +21793,7 @@ function pbSetB(el, b, key, on) {
   if (!pbOwner(b)) { pbStale(); return; }
   if (bk52Ly()) lySet(b, pbLy(), key, on ? 1 : 0);
   else if (on) b[key] = true; else delete b[key];
-  if (PBV.cv && bk52Ly()) { pbChanged(); pbRefresh({ b: b }); toast(pbMsg(key === "pb" ? (on ? "✂ 從這裡換到新的一頁" : "已拿掉「從這裡換頁」") : (on ? "🔗 這一塊不要切開" : "已拿掉「不要切開」"))); return; }
+  if ((PBV.cv || PBV.dev === "ms") && bk52Ly()) { pbChanged(); pbRefresh({ b: b }); toast(pbMsg(key === "pb" ? (on ? "✂ 從這裡換到新的一頁" : "已拿掉「從這裡換頁」") : (on ? "🔗 這一塊不要切開" : "已拿掉「不要切開」"))); return; }
   if (key === "pb") el.classList.toggle("pgbrk", on && !(el._pbI || {}).lead);
   else el.classList.toggle("pgkeep", on);
   pbAfter(el, key === "pb" ? (on ? "✂ 從這裡換到新的一頁" : "已拿掉「從這裡換頁」") : (on ? "🔗 這一塊不要切開" : "已拿掉「不要切開」"));
@@ -21588,7 +21802,7 @@ function pbSetT(el, tid, on) {
   var t = edTitle(tid); if (!t) return;
   if (bk52Ly()) lySet(t, pbLy(), "pb", on ? 1 : 0);
   else if (on) t.pb = true; else delete t.pb;
-  if (PBV.cv && bk52Ly()) { pbChanged(); pbRefresh({ tid: tid }); toast(pbMsg(on ? "✂ 「" + (t.name || "這一篇") + "」從新的一頁開始" : "已拿掉「從新的一頁開始」")); return; }
+  if ((PBV.cv || PBV.dev === "ms") && bk52Ly()) { pbChanged(); pbRefresh({ tid: tid }); toast(pbMsg(on ? "✂ 「" + (t.name || "這一篇") + "」從新的一頁開始" : "已拿掉「從新的一頁開始」")); return; }
   var tgt = el.getAttribute("data-pbk") === "t" ? el.closest(".chsec") : el;
   if (tgt) tgt.classList.toggle("pgbrk", on && (el.getAttribute("data-pbk") === "t" ? el._pbK > 0 : !(el._pbI || {}).lead));
   pbAfter(el, on ? "✂ 「" + (t.name || "這一篇") + "」從新的一頁開始" : "已拿掉「從新的一頁開始」");
@@ -21738,7 +21952,7 @@ function pbCvShow(el) {
   mv.style.left = Math.round(R.x - 2) + "px"; mv.style.top = Math.round(R.y - 2) + "px";
   mv.addEventListener("pointerdown", function (e) { pbDragStart(e, el, "mv"); });
   L.appendChild(mv);
-  var tzf = pbTzFig(el) || (pbGzOk(el) ? el : null);
+  var tzf = pbTzFig(el) || (pbGzOk(el) ? PBV.dev === "ms" ? msxBoxOf(el) : el : null);
   if (tzf) { pbTzHandles(el, tzf); return; }
   var sz = pbSizable(el);
   if (sz) {
@@ -21826,10 +22040,11 @@ function pbDragStart(e, el, kind) {
     D.st = { z: el.style.zoom, w: el.style.width, ml: el.style.marginLeft, mr: el.style.marginRight, lw: el.classList.contains("lyw"), lc: el.classList.contains("lysc") };
   }
   if (kind === "tz") {
-    var dz = pbLy(), bz = el._pbB, tzq = tzFigOf(el), fz = tzq || (pbGzOk(el) ? el : null), vz = tzq ? tzq.querySelector(".xp-v") : fz;
+    var dz = pbLy(), bz = el._pbB, tzq = tzFigOf(el), fz = tzq || (pbGzOk(el) ? PBV.dev === "ms" ? msxBoxOf(el) : el : null), vz = tzq ? tzq.querySelector(".xp-v") : fz;
     D.dir = PBV.tzDir || "se";
     D.L0 = { tw: lyVal(bz, dz, "tw"), tx: lyVal(bz, dz, "tx"), th: lyVal(bz, dz, "th"), tf: lyVal(bz, dz, "tf"), tsp: lyVal(bz, dz, "tsp") };
     D.base = fz ? pbBaseW(fz) : Math.max(40, PBV.g.fw); D.ph = Math.max(80, PBV.g.fh - 28);
+    if (PBV.dev === "ms") D.base = Math.min(D.base, el.parentNode.classList.contains("lysb") ? el.clientWidth : PBV.g.fw);
     D.vh0 = vz ? vz.getBoundingClientRect().height : 200; D.fw0 = fz ? fz.getBoundingClientRect().width : D.base;
     D.spOk = !!(PBV.g.two && bk53Sp() && pbLy() !== "m" && !(el.closest && el.closest(".lysb")));
   }
@@ -21889,7 +22104,7 @@ function pbDragMove(e) {
     if (he) th = Math.max(15, Math.min(100, Math.round((D.vh0 + (/s/.test(dr) ? dy : -dy)) / D.ph * 20) * 5));
     if (D.sp) { tw = 100; tx = 0; }
     D.z = { tw: tw, tx: tx, th: th, tf: Z0.tf, tsp: D.sp ? 1 : 0 };
-    lyTzAny(D.el, { tw: tw, tx: tx, th: th, tf: Z0.tf, tsp: 0 });
+    if (PBV.dev === "ms") msxTz(D, { tw: tw, tx: tx, th: th, tsp: 0 }); else lyTzAny(D.el, { tw: tw, tx: tx, th: th, tf: Z0.tf, tsp: 0 });
     D.tip.textContent = (D.sp ? "↔ 跨兩頁（放開：左右兩頁）" : "寬 " + tw + "%" + (D.spOk && tw === 100 && we ? "（再往外拉到隔壁頁＝跨兩頁）" : "")) + "、高 " + (th ? th + "% 頁" : "自動");
     var vb3 = PBV.doc.querySelector(".rbk-vp"), vr3 = vb3 ? vb3.getBoundingClientRect() : null, tw3 = D.tip.offsetWidth || 0, tx3 = px + 12;
     if (vr3 && tx3 + tw3 > vr3.right - fr.left - 6) tx3 = Math.max(vr3.left - fr.left + 6, px - tw3 - 12);
@@ -21899,6 +22114,7 @@ function pbDragMove(e) {
   if (D.kind === "rz") {
     var raw = (D.w0 + dx) / D.cw * 100, w = Math.max(15, Math.min(100, Math.round(raw / 5) * 5)), hh = D.xe ? Math.max(15, Math.min(100, Math.round((D.h0 + dy) / D.ph * 20) * 5)) : 0;
     D.sp = !!(D.spOk && raw > 112);
+    if (PBV.dev === "ms") w = 100;
     D.w = w; D.hh = hh;
     if (D.sp) { D.el.style.width = D.spW + "px"; D.el.style.marginLeft = D.el.style.marginRight = ""; D.el.classList.add("pbsp"); }
     else { D.el.style.width = w + "%"; D.el.style.marginLeft = D.el.style.marginRight = w < 100 ? "auto" : ""; D.el.classList.remove("pbsp"); }
@@ -21952,6 +22168,7 @@ function pbDragEnd(e, cancel) {
     return;
   }
   if (D.kind === "tz") {
+    if (PBV.dev === "ms" && (cancel || !D.moved || !D.z)) { if (el._pbB) pbRefresh({ b: el._pbB }); return; }
     if (cancel || !D.moved || !D.z) { lyTzAny(el, D.L0); if (D.L0.tsp === 1 && el._pbB) pbRefresh({ b: el._pbB }); pbCvOff(); return; }
     if (!el._pbB || !pbOwner(el._pbB)) { pbStale(); return; }
     var bz2 = el._pbB, z = D.z;
@@ -21995,6 +22212,7 @@ function pbDragEnd(e, cancel) {
 function pbModeNote() {
   var el = $("#pbMode"); if (!el) return;
   var d = pbLy(), scroll;
+  if (d === "s") { el.innerHTML = ""; el.hidden = true; return; }
   if (d === "t") scroll = typeof CFG.webBookT === "boolean" ? CFG.webBookT !== true : typeof CFG.webBookM === "boolean" ? CFG.webBookM !== true : CFG.webBook === false;
   else if (d === "m") scroll = typeof CFG.webBookM === "boolean" ? CFG.webBookM !== true : CFG.webBook === false;
   else scroll = CFG.webBook === false;
