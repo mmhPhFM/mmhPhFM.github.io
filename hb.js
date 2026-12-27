@@ -4506,7 +4506,7 @@ function _yzGapBefore_(nodes, m) {
   return [Object.assign({}, n0, { margin: m })].concat(nodes.slice(1));
 }
 var YZ_ONLY = { line: "只在 LINE", web: "只在網頁" };
-function _yzOnlyHide_(b, ch) { return !!(b && ch && (b.only === "line" || b.only === "web") && b.only !== ch); }
+function _yzOnlyHide_(b, ch) { return !!(b && ch && (b.only === "line" || b.only === "web" || b.only === "ms") && b.only !== ch); }
 function _yzLayOf_(t, cfg) { return t && (t.lay === "page" || t.lay === "swipe") ? t.lay : cfg && cfg.lineSwipe === false ? "page" : "swipe"; }
 function _yzContentBubbles_(ch, ti, blocks, note, o) {
   o = o || {};
@@ -6990,7 +6990,7 @@ function logout(why) {
   var once = ONCE;
   hbOut().then(function () { if (once) { ONCE = false; T = ""; } if (sid === SESS) scrLogin(why); }, function () { if (sid === SESS) scrMsg("已登出", ["手冊內容已經從畫面上拿掉。", "（網路不好，登出還沒送到後端；網路好了請重新載入。）"], [reloadBtn()]); });
 }
-window.addEventListener("beforeunload", function (e) { if (MAIN && IS_DEV && ((typeof ED !== "undefined" && ED && ED.dirty) || (typeof QE !== "undefined" && QE && (QE.dirty || QE.bDirty)))) { e.preventDefault(); e.returnValue = ""; } });
+window.addEventListener("beforeunload", function (e) { if (MAIN && IS_DEV && ((typeof ED !== "undefined" && ED && ED.dirty) || (MSE && MSE.dirty) || (typeof QE !== "undefined" && QE && (QE.dirty || QE.bDirty)))) { e.preventDefault(); e.returnValue = ""; } });
 
 function modal(o) {
   var bx = h("div", { class: "modal", role: "dialog", "aria-modal": "true" });
@@ -16415,7 +16415,7 @@ function edReset(src) {
   var titles = clone(src.titles || {}), chs = clone(src.chapters || []);
   chs.forEach(function (c) { if (!titles[c.id]) titles[c.id] = []; });
   var cur = edFirst(chs, titles);
-  ED = { chapters: chs, titles: titles, kws: clone(src.kws || []), cat: cat, rev: HB.rev, base: HB, catLocal: null, mapUi: null, lastCh: null, cfg: { chSize: (chs[0] && chs[0].size) || "kilo", chWeb: 200 }, cur: cur, mode: cur.kind === "map" ? "map" : "ch", view: "line", dirty: false, saving: false, ab: null, warners: [], restore: null, savedAt: 0, saveMs: 0, auto: false };
+  ED = { chapters: chs, titles: titles, kws: clone(src.kws || []), cat: cat, rev: HB.rev, base: HB, catLocal: null, mapUi: null, lastCh: null, cfg: { chSize: (chs[0] && chs[0].size) || "kilo", chWeb: 200 }, cur: cur, mode: cur.kind === "map" ? "map" : "ch", view: ED && ED.view || "line", dirty: false, saving: false, ab: null, warners: [], restore: null, savedAt: 0, saveMs: 0, auto: false };
   AS.first = 0; if (AS.pause !== "conflict") AS.pause = "";
 }
 function edHb() { return { chapters: ED.chapters, titles: ED.titles, kws: ED.kws, cat: ED.cat }; }
@@ -16880,57 +16880,19 @@ function asFail(msg, auto) {
 }
 
 var MSE = null;
-var MSE_CSS = ".mse{position:fixed;inset:0;z-index:2147483000;background:#efeae0;display:flex;flex-direction:column;color:#262626;font-size:14px}" +
-  ".mse *{box-sizing:border-box}" +
-  ".mse-hd{display:flex;align-items:center;gap:8px;padding:10px 14px;background:#1f3b36;color:#fff;flex-wrap:wrap}" +
-  ".mse-hd b{font-size:16px}.mse-hd .st{font-size:12px;opacity:.85}.mse-hd .sp{flex:1}" +
-  ".mse-hd button{border:0;border-radius:8px;padding:7px 12px;font-size:14px;cursor:pointer;background:#ffffff22;color:#fff}" +
-  ".mse-hd button.pri{background:#f2c94c;color:#262626;font-weight:700}.mse-hd button:disabled{opacity:.5}" +
-  ".mse-bd{flex:1;display:grid;grid-template-columns:360px 1fr;min-height:0}" +
-  ".mse-as{background:#fff;border-right:1px solid #e2dccf;overflow:auto;min-height:0}" +
-  ".mse-tabs{display:flex;position:sticky;top:0;background:#fff;z-index:2;border-bottom:1px solid #e2dccf}" +
-  ".mse-tabs button{flex:1;border:0;background:none;padding:11px 0;font-size:15px;cursor:pointer;color:#6b6458;border-bottom:3px solid transparent}" +
-  ".mse-tabs button.on{color:#262626;font-weight:700;border-bottom-color:#f2c94c}" +
-  ".mse-g{padding:10px 14px;border-bottom:1px solid #e2dccf;display:grid;gap:10px}" +
-  ".mse-g h4{margin:0;font-size:14px}" +
-  ".mse-r{display:grid;gap:3px}.mse-r label{font-size:12px;color:#6b6458;display:flex;justify-content:space-between}.mse-r label b{color:#262626}" +
-  ".mse-r input[type=range]{width:100%}" +
-  ".mse-c{display:flex;align-items:center;gap:8px}.mse-c input[type=color]{width:40px;height:28px;padding:0;border:1px solid #e2dccf;border-radius:6px;background:none}" +
-  ".mse-c input[type=text]{width:64px;padding:4px 6px;border:1px solid #e2dccf;border-radius:6px;font-size:16px}" +
-  ".mse-pb{display:grid;grid-template-columns:1fr 120px;gap:6px;align-items:center;font-size:13px}" +
-  ".mse select{padding:3px 4px;border:1px solid #e2dccf;border-radius:6px;font-size:13px;background:#fff}" +
-  ".mse-sel{display:grid;gap:6px;padding:10px 14px;border-bottom:1px solid #e2dccf}" +
-  ".mse-note{font-size:12px;color:#6b6458;line-height:1.5}" +
-  ".mse-card{margin:8px 10px;border:1px solid #e2dccf;border-radius:8px;background:#fff}" +
-  ".mse-card.hid{opacity:.5}.mse-card.drag{outline:2px dashed #f2c94c}" +
-  ".mse-ch{display:flex;align-items:center;gap:5px;padding:5px 8px;background:#faf7f0;border-bottom:1px solid #e2dccf;border-radius:8px 8px 0 0;font-size:12px}" +
-  ".mse-ch .hd{cursor:grab;font-size:16px;color:#9a9080}.mse-ch .ty{font-weight:700}.mse-ch .sp{flex:1}" +
-  ".mse-ch .ed{background:#fff3c4;padding:0 5px;border-radius:4px}" +
-  ".mse-ch button{border:1px solid #e2dccf;background:#fff;border-radius:5px;padding:1px 6px;cursor:pointer;font-size:12px}" +
-  ".mse-cb{padding:8px;display:grid;gap:6px}" +
-  ".mse-cb textarea{width:100%;font:inherit;font-size:14px;border:1px solid #e2dccf;border-radius:6px;padding:6px;resize:vertical;min-height:34px}" +
-  ".mse-cb .raw{font-size:12px;color:#6b6458;max-height:90px;overflow:hidden}" +
-  ".mse-op{display:flex;flex-wrap:wrap;gap:8px;font-size:12px;color:#6b6458;align-items:center}.mse-op input[type=range]{width:100px}" +
-  ".mse-add{padding:6px 10px 16px;display:flex;gap:6px;flex-wrap:wrap}" +
-  ".mse-add button{border:1px dashed #bfb6a3;background:#fff;border-radius:6px;padding:4px 8px;font-size:12px;cursor:pointer}" +
-  ".mse-pv{overflow:auto;padding:14px;min-height:0}" +
-  ".mse-pvh{display:flex;gap:8px;align-items:center;margin-bottom:8px;font-size:13px;color:#6b6458;flex-wrap:wrap}" +
-  ".mse-bk{background:#fff;border:1px solid #e2dccf;border-radius:10px;overflow:hidden}" +
-  ".mse-nav{display:flex;justify-content:space-between;align-items:center;padding:7px 12px;color:#fff;font-weight:700;font-size:13px;gap:8px;flex-wrap:wrap}" +
-  ".mse-nav .cur{color:#262626;padding:0 6px}.mse-nav .dim{color:#ccc;font-weight:400}.mse-nav a{color:#fff;cursor:pointer;text-decoration:underline}" +
-  ".mse-sp{display:flex;align-items:stretch}" +
-  ".mse-sd{display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none}.mse-sd:hover{background:#0000000a}" +
-  ".mse-pg{padding:8px 14px;font-size:16px;line-height:1.4;min-width:0;overflow-wrap:anywhere}" +
-  ".mse-pg p{margin:0 0 8px;line-height:1.4}.mse-pg h1{text-align:center;margin:6px 0}.mse-pg h2,.mse-pg h3,.mse-pg h4{margin:0 0 12px;line-height:1.4}.mse-pg hr{border:0;border-top:1px solid #bbb;margin:0 0 8px}" +
-  ".mse-pg table{border-collapse:collapse;max-width:100%}.mse-pg td,.mse-pg th{border:1px solid #999;padding:3px 6px;vertical-align:top}" +
-  ".mse-pg img{max-width:100%;display:block}.mse-pg a{pointer-events:none;color:#1f6feb}" +
-  ".mse-pg .noimg{height:90px;display:flex;align-items:center;justify-content:center;color:#8a8273;background:repeating-linear-gradient(45deg,#e8e4da,#e8e4da 10px,#f3f0e9 10px,#f3f0e9 20px)}" +
-  ".mse-pg .emb{border:1px dashed #999;padding:20px;text-align:center;color:#6b6458}" +
-  "@media (max-width:860px){.mse-bd{grid-template-columns:1fr;overflow:auto}.mse-as{max-height:none}.mse-pv{overflow:visible}}";
-var MSE_COL = [["", "預設"], ["#c0392b", "紅"], ["#1f6feb", "藍"], ["#2e7d32", "綠"], ["#d35400", "橘"]];
+var MSE_CSS = ".msv-h{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.msv-h .muted{font-size:13px}" +
+  ".msv-g{border:1px solid var(--line,#d5dde5);border-radius:9px;background:#fff;margin-top:6px}.msv-gs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}.msv-gs .msv-g{margin:0;min-width:0}.msv-gs .msv-g[open]{grid-column:1/-1}.msv-go{display:flex;gap:8px;margin-bottom:8px}.msv-g summary{cursor:pointer;padding:6px 12px;font-weight:600}" +
+  ".msv-b{padding:2px 12px 10px;display:grid;gap:6px}.msv-r{display:grid;grid-template-columns:76px 1fr 56px;gap:8px;align-items:center;font-size:14px}.msv-r input{width:100%;min-width:0}.msv-r b{text-align:right}" +
+  ".msv-c{display:flex;gap:8px;align-items:center;font-size:14px}.msv-c input[type=color]{width:40px;height:28px;padding:0;border:1px solid #d5dde5;border-radius:6px;background:none}.msv-c input[type=text]{width:64px}" +
+  ".msv-w{overflow-x:auto}.mse-bk{margin:0 auto;background:#fff;border:1px solid #e2dccf;border-radius:10px;overflow:hidden;color:#262626}" +
+  ".mse-nav{display:flex;justify-content:space-between;align-items:center;padding:7px 12px;color:#fff;font-weight:700;font-size:14px;gap:8px}" +
+  ".mse-nav .cur{color:#262626;padding:0 6px}.mse-nav .dim{color:#ccc;font-weight:400}" +
+  ".mse-sp{display:flex;align-items:stretch}.mse-sd{border:0;padding:0;cursor:pointer;color:#262626}.mse-sd:disabled{opacity:.3;cursor:default}" +
+  ".mse-pg{font-size:16px;min-width:0;overflow-wrap:anywhere;box-sizing:border-box}" +
+  ".mse-pg p{margin:0 0 8px}.mse-pg h1{text-align:center;margin:6px 0}.mse-pg h2,.mse-pg h3,.mse-pg h4{margin:0 0 12px;line-height:1.4}.mse-pg hr{border:0;border-top:1px solid #bbb;margin:0 0 8px}" +
+  ".mse-pg table{border-collapse:collapse;max-width:100%;margin:0 0 8px}.mse-pg td,.mse-pg th{border:1px solid #999;padding:3px 6px;vertical-align:top}" +
+  ".mse-pg img,.mse-pg svg{max-width:100%;height:auto;display:block}.mse-pg .noimg{height:90px;display:flex;align-items:center;justify-content:center;color:#6b6458}.mse-pg .emb{border:1px dashed #999;padding:20px;text-align:center;color:#6b6458}";
 var MSE_LHS = ["1", "1.15", "1.5", "2", "2.5"], MSE_PGS = [0, 4, 8, 16, 24, 32];
-var MSE_TY = { head: "子標題", item: "編號項目", p: "文字段落", box: "提示框", quote: "引言", img: "照片", raw: "表格／連結", hr: "分隔線", embed: "PDF 內嵌" };
-
 function mseEsc(s) { return String(s === null || s === undefined ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
 function mseLhOk(v) { v = String(v === undefined || v === null ? "" : v); return MSE_LHS.indexOf(v) >= 0 ? v : ""; }
 function mseLhOf(u, o) { var v = mseLhOk(o && o.lh) || mseLhOk(u && u.lh); return v ? +v : MSE.S.lh / 10; }
@@ -16969,7 +16931,7 @@ function mseRender(u, o, S) {
   var pst = (al ? "text-align:" + al + ";" : "") + (lv ? "margin-left:" + lv * 24 + "px;" : "") + sp;
   if (u.t === "head") { var n = Math.min(4, (u.hl || 1) + 2); return "<h" + n + ' style="' + mseHm() + sp + '">' + rich + "</h" + n + ">"; }
   if (u.t === "item") return '<p style="margin-left:' + (lv * 24 + S.ind) + "px;text-indent:-" + S.ind + "px;" + sp + '">' + mseEsc(u.m) + "&nbsp; " + rich + "</p>";
-  if (u.t === "box") return "<p" + (pst ? ' style="' + pst + '"' : "") + "><strong>💡 </strong>" + rich + "</p>";
+  if (u.t === "box") { var tn = YZ_RT_TONES[u.tone] || YZ_RT_TONES.info; return "<p" + (pst ? ' style="' + pst + '"' : "") + "><strong>" + tn.icon + " " + tn.label + "：</strong>" + rich + "</p>"; }
   if (u.t === "quote") return "<blockquote" + (sp ? ' style="' + sp + '"' : "") + ">" + rich + "</blockquote>";
   return "<p" + (pst ? ' style="' + pst + '"' : "") + ">" + rich + "</p>";
 }
@@ -17016,10 +16978,10 @@ function mseChapterUnits(c) {
   c.titles.forEach(function (T) {
     var ho = E.ov["H" + T.id] || {}, nm = typeof ho.x === "string" && ho.x ? ho.x : T.name, lv = T.lv || 1;
     var mode = E.pb[T.id] || T.pb || "", body = mseApply(T);
-    var hd = { h: (lv === 1 ? 70 : 40) + mseHx(), html: lv === 1 ? '<h2 style="font-size:' + S.h2 + "px;" + mseHm() + '">' + mseEsc(nm) + "</h2>" + (S.hr ? "<hr>" : "") : "<h" + (lv + 1) + ' style="' + mseHm() + '">' + mseEsc(nm) + "</h" + (lv + 1) + ">", sec: nm, keep: true, newPage: mode === "new" };
+    var hd = { h: (lv === 1 ? 70 : 40) + mseHx(), html: lv === 1 ? '<h2 style="font-size:' + S.h2 + "px;" + mseHm() + '">' + mseEsc(nm) + "</h2>" + (S.hr ? "<hr>" : "") : "<h" + (lv + 1) + ' style="' + mseHm() + '">' + mseEsc(nm) + "</h" + (lv + 1) + ">", sec: nm, tid: T.id, keep: true, newPage: mode === "new" };
     if (mode === "keep") hd.kh = body.reduce(function (a, u) { return a + u.h; }, hd.h);
     if (!ho.hide) units.push(hd);
-    body.forEach(function (u) { u.sec = nm; units.push(u); });
+    body.forEach(function (u) { u.sec = nm; u.tid = T.id; units.push(u); });
   });
   return units;
 }
@@ -17044,183 +17006,253 @@ function msePaginate(units) {
   if (pages.length % 2) pages.push({ units: [], h: 0, sec: "" });
   return pages;
 }
-function mseDirty() { MSE.dirty = true; var s = MSE.root.querySelector(".mse-hd .st"); if (s) s.textContent = "● 有修改還沒儲存"; }
-function msePreview() {
-  var M = MSE, S = M.S, c = M.D.chapters[M.ch], pages = msePaginate(mseChapterUnits(c)), n = pages.length / 2;
-  if (M.sp > n - 1) M.sp = n - 1;
-  if (M.sp < 0) M.sp = 0;
-  var L = pages[M.sp * 2], R = pages[M.sp * 2 + 1], sec = L.sec || R.sec || "";
-  var opt = "";
-  for (var i = 0; i < n; i++) opt += '<option value="' + i + '"' + (i === M.sp ? " selected" : "") + ">第 " + (i * 2 + 1) + "–" + (i * 2 + 2) + " 頁</option>";
-  var pg = function (p) { return '<div class="mse-pg" style="width:' + S.pw + "%;background:" + S.cPg + ";padding:8px " + S.pad + "px;line-height:" + S.lh / 10 + ';">' + mseTight(p.units.map(function (u) { return u.html; }).join("")) + "</div>"; };
-  var sd = function (d, t) { return '<div class="mse-sd" data-go="' + d + '" style="width:' + (50 - S.pw) + "%;font-size:" + S.ar + 'px;">' + t + "</div>"; };
-  var pv = M.root.querySelector(".mse-pv");
-  pv.innerHTML = '<div class="mse-pvh">即時預覽：<b>第' + c.no + "章 " + mseEsc(c.name) + '</b><select class="mse-spsel">' + opt + "</select><span>（點左右兩側翻頁；預覽的分頁是估計值，實際以 SharePoint 為準）</span></div>" +
-    '<div class="mse-bk"><div class="mse-nav" style="background:' + S.cNav + '"><span>' + mseEsc(S.icon) + "第" + c.no + "章 " + mseEsc(c.name) + (sec ? ' <span class="cur" style="background:' + S.cCur + '">' + mseEsc(sec) + "</span>" : "") + ' <span class="dim">第 ' + (M.sp * 2 + 1) + "–" + (M.sp * 2 + 2) + " 頁／共 " + pages.length + ' 頁</span></span><span><a data-go="-1">‹ 上一頁</a> <span class="dim">｜ 🏠 目錄 ｜</span> <a data-go="1">下一頁 ›</a></span></div>' +
-    '<div class="mse-sp" style="min-height:' + Math.round(S.cap * 0.75) + 'px">' + sd(-1, "‹") + pg(L) + pg(R) + sd(1, "›") + "</div></div>";
-  pv.querySelector(".mse-spsel").onchange = function () { M.sp = +this.value; msePreview(); };
-  Array.prototype.forEach.call(pv.querySelectorAll("[data-go]"), function (el) { el.onclick = function () { M.sp += +el.getAttribute("data-go"); msePreview(); }; });
-  Array.prototype.forEach.call(pv.querySelectorAll(".mse-pg img"), function (im) { im.onerror = function () { var d = document.createElement("div"); d.className = "noimg"; d.textContent = "（預覽看不到圖片，SharePoint 上會正常顯示）"; if (im.parentNode) im.parentNode.replaceChild(d, im); }; });
+function msvHash(s) {
+  var h2 = 2166136261;
+  for (var i = 0; i < s.length; i++) { h2 ^= s.charCodeAt(i); h2 = Math.imul(h2, 16777619); }
+  return (h2 >>> 0).toString(36);
+}
+function msvKeyer(tid) {
+  var cnt = {};
+  return function (p, s) { var b = p + msvHash(tid + "|" + String(s)); cnt[b] = (cnt[b] || 0) + 1; return cnt[b] > 1 ? b + "_" + cnt[b] : b; };
+}
+function msvStarts(L) {
+  if (L.k === "head") return true;
+  if (L.lv) return false;
+  if (L.k === "item") return true;
+  return /^\s*(\d+\s*[\.、．]|[一二三四五六七八九十]+\s*[、．\.]|第[一二三四五六七八九十百零]+條|[•●◆■□○※★▶►])/.test(String(L.text || ""));
+}
+function msvRuns(runs) {
+  return (runs || []).map(function (r) {
+    var s = mseEsc(r.t);
+    if (r.b) s = "<strong>" + s + "</strong>";
+    if (r.i) s = "<em>" + s + "</em>";
+    if (r.u) s = "<u>" + s + "</u>";
+    if (r.s) s = "<s>" + s + "</s>";
+    if (r.c && YZ_RT_COLORS[r.c]) s = '<span style="color:' + YZ_RT_COLORS[r.c] + ';">' + s + "</span>";
+    return s;
+  }).join("");
+}
+function msvImg(p, K, svg) {
+  if (!p || (!p.url && !svg)) return null;
+  var m = /^(\d+):(\d+)$/.exec(String(p.ar || "")), hh = m ? 460 * (+m[2]) / (+m[1]) : 300;
+  return { k: K("I", p.kf || p.fid || p.url || ""), t: "img", src: svg ? "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg) : p.url, x: String(p.cap || ""), h: Math.min(hh, 480) + (p.cap ? 30 : 0) + 56 };
+}
+function msvTable(t, K) {
+  var rows = t.rows || [], skip = {}, mg = {}, nc = 0, len = [];
+  (t.mg || []).forEach(function (g) {
+    mg[g[0] + "," + g[1]] = g;
+    for (var i = g[0]; i < g[0] + g[2]; i++) for (var j = g[1]; j < g[1] + g[3]; j++) if (i !== g[0] || j !== g[1]) skip[i + "," + j] = 1;
+  });
+  var clean = function (c) { return String(c || "").replace(/\[\/?[a-z]+(=[^\]]*)?\]/g, ""); };
+  var wlen = function (x) { var n = 0; for (var i = 0; i < x.length; i++) n += x.charCodeAt(i) < 128 ? 0.55 : 1; return n; };
+  rows.forEach(function (r, i) {
+    nc = Math.max(nc, r.length);
+    r.forEach(function (c, j) {
+      if (skip[i + "," + j]) return;
+      var g = mg[i + "," + j]; if (g && g[3] > 1) return;
+      var m = 0; clean(c).split("\n").forEach(function (x) { m = Math.max(m, wlen(x)); });
+      len[j] = Math.max(len[j] || 0, m);
+    });
+  });
+  var wt = [], sum = 0;
+  for (var j = 0; j < nc; j++) { wt[j] = Math.min(30, Math.max(4, len[j] || 4)); sum += wt[j]; }
+  var pct = wt.map(function (w) { return Math.round(w * 100 / sum); });
+  var hh = 12, html = '<table style="width:100%;"><tbody>' + rows.map(function (r, i) {
+    var lines = 1;
+    var cells = r.map(function (c, j) {
+      if (skip[i + "," + j]) return "";
+      var g = mg[i + "," + j], cs = g ? g[3] : 1, rs = g ? g[2] : 1, w = 0, n = 0;
+      for (var k = j; k < j + cs && k < nc; k++) w += pct[k];
+      var st = "width:" + w + "%;", bg = t.bg && YZ_TB_BG[t.bg[i + "," + j]];
+      if (bg) st += "background-color:" + bg + ";";
+      if (t.va === "m") st += "vertical-align:middle;";
+      var txt = clean(c), cpl = Math.max(2, Math.floor(25 * w / 100) - 1);
+      txt.split("\n").forEach(function (x) { n += Math.max(1, Math.ceil(wlen(x) / cpl)); });
+      if (rs === 1) lines = Math.max(lines, n);
+      var tag = t.head && i === 0 ? "th" : "td";
+      return "<" + tag + (rs > 1 ? ' rowspan="' + rs + '"' : "") + (cs > 1 ? ' colspan="' + cs + '"' : "") + ' style="' + st + '">' + mseEsc(txt).replace(/\n/g, "<br>") + "</" + tag + ">";
+    }).join("");
+    hh += lines * 18 * MSE.S.lh / 10 + 18;
+    return "<tr>" + cells + "</tr>";
+  }).join("") + "</tbody></table>";
+  return { k: K("T", JSON.stringify(rows)), t: "raw", h: hh, html: html };
+}
+function msvBlock(b, K) {
+  var out = [], put = function (u) { if (u) out.push(u); };
+  if (b.t === "text") {
+    _yzParseLines_(b.v || "").forEach(function (L) {
+      if (L.k === "gap" || L.k === "go") return;
+      if (L.k === "hr") { out.push({ k: K("R", "hr"), t: "hr", h: 20 }); return; }
+      if (L.k === "img") { put(msvImg(b.pics && b.pics[L.img], K)); return; }
+      if (L.k === "tbl") { if (b.tbls && b.tbls[L.tbl]) out.push(msvTable(b.tbls[L.tbl], K)); return; }
+      var t = /^(head|item|box|quote)$/.test(L.k) ? L.k : "p", bl = mseLhOk(b.lh), lx = bl ? +bl : null;
+      var hh = t === "head" ? Math.round(40 * (lx || MSE.S.lh / 10) / 1.4) + mseHx() : mseTextH(L.text, t === "quote" ? 1 : (L.lv || 0) + (t === "item" ? 1 : 0), lx) + (t === "box" ? 6 : t === "quote" ? 10 : 0);
+      out.push({ k: K("L", t + "|" + (L.text || "")), t: t, x: String(L.text || ""), rich: msvRuns(L.runs), m: L.mark || "", lv: L.lv || 0, al: L.al || "", hl: L.h || 1, tone: L.tone || "", lh: bl, h: hh, glue: !msvStarts(L) });
+    });
+  } else if (b.t === "ladder") {
+    var r = _yzLadderRows_(b);
+    r.items.forEach(function (it, i) {
+      if (it.img) { put(msvImg(it.img, K)); return; }
+      var mk = r.marks[i] || "", lv = Math.max(0, (it.lv || 1) - 1), bl = mseLhOk(b.lh);
+      out.push({ k: K("L", "ld|" + (it.v || "")), t: mk ? "item" : "p", x: String(it.v || ""), rich: mseEsc(it.v), m: mk, lv: lv, hl: 1, lh: bl, h: mseTextH(it.v, lv + (mk ? 1 : 0), bl ? +bl : null), glue: (it.lv || 1) > 1 });
+    });
+  } else if (b.t === "table") out.push(msvTable(b, K));
+  else if (b.t === "img") {
+    if (b.draw && !b.draw.bg) {
+      var svg = "";
+      try { svg = drSvgDoc(drSvg(b.draw, { notes: true, crop: true, noBg: true }), 1); } catch (e) { svg = ""; }
+      put(msvImg({ url: b.url, fid: b.fid, kf: b.fid, ar: b.ar, cap: b.cap }, K, svg));
+    } else [b].concat(b.g || []).forEach(function (p) { put(msvImg(p, K)); });
+  } else if (b.t === "anim") put(msvImg(b.kind === "steps" ? (b.steps || [])[0] : { url: b.poster || b.url, fid: b.fid, ar: b.ar, cap: b.cap }, K));
+  else if (b.t === "link") (b.items || []).filter(function (it) { return it.u; }).forEach(function (it) {
+    var file = /\/file\/d\/[\w-]{20,}|[?&]id=[\w-]{20,}/.test(it.u);
+    out.push({ k: K("K", it.u), t: "raw", h: 34, keep: file, html: "<p>" + (file ? "📄" : "🔗") + ' <a href="#">' + mseEsc(it.t || it.n || it.u) + "</a>" + (it.t && it.n ? "　" + mseEsc(it.n) : "") + "</p>" });
+    if (file) out.push({ k: K("E", it.u), t: "embed", h: 544 });
+  });
+  else if (b.t === "drug") {
+    var d = (b.items || []).map(function (x) { return "<li>" + mseEsc(x.brand || x.name || "") + (x.chName ? "（" + mseEsc(x.chName) + "）" : "") + "</li>"; });
+    if (d.length) out.push({ k: K("D", d.join("")), t: "raw", h: d.length * 32 + 12, html: "<p><strong>💊 相關藥品</strong></p><ul>" + d.join("") + "</ul>" });
+  }
+  return out;
+}
+function msvUnits(t) {
+  var sig = JSON.stringify(t.blocks || []) + "|" + MSE.S.lh + "|" + MSE.S.pg + "|" + MSE.S.pad + "|" + MSE.S.ht + "|" + MSE.S.hb, c = MSE.uc[t.id];
+  if (c && c.sig === sig) return c.u;
+  var K = msvKeyer(t.id), out = [];
+  (t.blocks || []).forEach(function (b) { if (b.only !== "line" && !b.nms) out = out.concat(msvBlock(b, K)); });
+  MSE.uc[t.id] = { sig: sig, u: out };
+  return out;
+}
+function msvOk() { return backAtLeast(12, 39); }
+function msvVis(b) { return b.only === "ms" || b.only === "line" ? b.only : b.only === "web" ? (b.nms ? "w" : "web") : b.nms ? "nms" : ""; }
+function msvVisSet(b, v) {
+  delete b.only; delete b.nms;
+  if (v === "ms" || v === "line" || v === "web") b.only = v;
+  if (v === "w") { b.only = "web"; b.nms = 1; }
+  if (v === "nms") b.nms = 1;
+}
+function msvVisOpts() {
+  return msvOk() ? [["", "💬🌐🪟 三邊都顯示"], ["nms", "💬🌐 微軟版不顯示"], ["web", "🌐🪟 LINE 不顯示"], ["line", "💬 只在 LINE"], ["w", "🌐 只在網頁"], ["ms", "🪟 只在微軟版"]] : [["", "💬🌐 LINE、網頁都顯示"], ["line", "💬 只在 LINE"], ["web", "🌐 只在網頁"]];
+}
+function msvLoad() {
+  if (MSE) return;
+  var M = MSE = { load: 1, dirty: false, sp: 0, at: "", uc: {}, op: {}, msg: "" };
+  call("hbMs", ["st"], { ms: 60000 }).then(function (r) {
+    if (MSE !== M) return;
+    M.load = 0;
+    if (!r || r.ok !== 1) { M.err = r && r.err || "讀不到微軟版的設定"; msvPaint(); return; }
+    M.S = clone(r.st); M.E = { pb: r.pb || {}, ov: r.ov || {}, ord: {}, add: {} }; M.D = { def: r.def, rng: r.rng };
+    M.base = JSON.stringify([M.S, M.E.pb]);
+    msvPaint();
+  }, function (e) { if (MSE !== M) return; M.load = 0; M.err = e && e.message || "讀不到微軟版的設定"; msvPaint(); });
+}
+function msvPaint() { if (ED && ED.view === "ms") { renderSizeCtl(); refreshPreview(); } }
+function msvWait(box) {
+  if (!msvOk()) { box.appendChild(h("div", { class: "pvempty" }, ["微軟版的預覽要等伺服器更新後才能用。"])); return true; }
+  msvLoad();
+  if (MSE.load) { box.appendChild(h("div", { class: "pvempty" }, ["讀取微軟版的設定中…"])); return true; }
+  if (MSE.err) { box.appendChild(h("div", { class: "pvempty" }, ["❌ " + MSE.err, btn("再試一次", function () { MSE = null; msvPaint(); }, "sm")])); return true; }
+  return false;
+}
+function msvStat(txt) { if (!MSE) return; MSE.msg = txt; var s = $("#msvst"); if (s) s.textContent = txt; }
+function msvDirty() {
+  var M = MSE;
+  M.dirty = JSON.stringify([M.S, M.E.pb]) !== M.base;
+  msvStat(M.dirty ? (AS.on ? "● 有修改：停手就自動儲存" : "● 還沒儲存（按最上面的「儲存」）") : "");
+  clearTimeout(M.tm);
+  if (M.dirty && AS.on) M.tm = setTimeout(function () { msvSave(true); }, 1500);
+  refreshPreview();
+}
+function msvSave(auto) {
+  var M = MSE;
+  if (!M || !M.dirty || M.busy) return;
+  clearTimeout(M.tm);
+  var sent = JSON.stringify([M.S, M.E.pb]);
+  M.busy = true; msvStat("微軟版樣式儲存中…");
+  call("hbMs", ["stsave", JSON.stringify({ st: M.S, pb: M.E.pb })], { ms: 60000 }).then(function (r) {
+    M.busy = false;
+    if (!r || r.ok !== 1) { msvStat("❌ 微軟版樣式沒有存進去：" + (r && r.err || "請再按一次儲存")); if (!auto) toast("❌ 微軟版樣式沒有存進去"); return; }
+    M.base = sent; M.dirty = JSON.stringify([M.S, M.E.pb]) !== sent;
+    msvStat("✅ 微軟版樣式已儲存");
+    if (M.dirty) msvSave(auto);
+  }, function (e) { M.busy = false; msvStat("❌ 微軟版樣式沒有存進去：" + (e && e.message || "請再按一次儲存")); });
+}
+function msvReset() {
+  var M = MSE;
+  if (!M || !M.dirty) return;
+  clearTimeout(M.tm);
+  var b = JSON.parse(M.base); M.S = b[0]; M.E.pb = b[1]; M.dirty = false; M.msg = "";
 }
 function mseFmt(k) {
   var S = MSE.S;
-  if (k === "pw") return S[k] + "%（翻頁區 " + (50 - S[k]) + "%）";
-  if (k === "lh") return (S.lh / 10).toFixed(1) + (S.lh === MSE.D.def.lh ? "（預設）" : "");
-  return S[k] + (/^(cap|ar|h1|h2|ind|pg|ht|hb|pad)$/.test(k) ? " px" : "");
+  if (k === "pw") return S[k] + "%";
+  if (k === "lh") return (S.lh / 10).toFixed(1);
+  return S[k] + " px";
 }
-function mseStyleTab(box) {
-  var M = MSE, S = M.S, R = M.D.rng, c = M.D.chapters[M.ch];
-  var rg = function (k, lab, unit, step) { return '<div class="mse-r"><label>' + lab + " <b>" + mseFmt(k) + '</b></label><input type="range" data-k="' + k + '" min="' + R[k][0] + '" max="' + R[k][1] + '" step="' + (step || 1) + '" value="' + S[k] + '"></div>'; };
-  var cl = function (k, lab) { return '<div class="mse-c"><input type="color" data-k="' + k + '" value="' + S[k] + '"><span>' + lab + "</span></div>"; };
-  var pb = c.titles.map(function (T) { var v = M.E.pb[T.id] || T.pb || ""; return '<div class="mse-pb"><span>' + mseEsc(T.name) + '</span><select data-pb="' + mseEsc(T.id) + '"><option value=""' + (v === "" ? " selected" : "") + '>自動</option><option value="new"' + (v === "new" ? " selected" : "") + '>從新的一頁開始</option><option value="keep"' + (v === "keep" ? " selected" : "") + ">不要拆開</option></select></div>"; }).join("");
-  box.innerHTML = '<div class="mse-g"><h4>① 版面數值</h4>' + rg("cap", "每頁內容高度", " px", 20) + rg("pw", "兩頁內容寬度（每頁）", "") + rg("ar", "箭頭大小", " px") + "</div>" +
-    '<div class="mse-g"><h4>② 顏色</h4>' + cl("cNav", "導覽列底色") + cl("cCur", "目前小節標示") + cl("cPg", "書頁底色") + cl("cPh", "照片框標籤底色") + "</div>" +
-    '<div class="mse-g"><h4>③ 標題與文字樣式</h4><div class="mse-c"><span>章節圖示</span><input type="text" data-k="icon" maxlength="4" value="' + mseEsc(S.icon) + '"></div>' + rg("h1", "章名大小", " px") + rg("h2", "小節標題大小", " px") + rg("ind", "編號縮排", " px", 2) +
-    '<label class="mse-c"><input type="checkbox" data-k="hr"' + (S.hr ? " checked" : "") + ">小節標題下加分隔線</label></div>" +
-    '<div class="mse-g"><h4>④ 間距</h4>' + rg("lh", "行距（整本）", "") + rg("pg", "段落間距", " px", 2) + rg("ht", "標題上方間距", " px", 2) + rg("hb", "標題下方間距", " px", 2) + rg("pad", "頁面左右留白", " px", 2) + '<div class="mse-note">個別段落的行距、段落間距，請到「內容編輯」每一段下面調。Google 版有設定行距的段落，會照 Google 的行距。</div></div>' +
-    '<div class="mse-g"><h4>⑤ 手動分頁（第' + c.no + "章）</h4>" + pb + '<div class="mse-note">換章節請用「內容編輯」分頁上方的章節選單。</div></div>' +
-    '<div class="mse-g"><button type="button" class="btn sm" data-reset="1">還原預設樣式</button></div>';
-  Array.prototype.forEach.call(box.querySelectorAll("[data-k]"), function (el) {
-    var k = el.getAttribute("data-k");
-    el[el.type === "range" ? "oninput" : "onchange"] = function () {
-      S[k] = el.type === "checkbox" ? (el.checked ? 1 : 0) : el.type === "range" ? +el.value : el.value || M.D.def[k];
-      if (el.type === "range") { var b = el.parentNode.querySelector("b"); if (b) b.textContent = mseFmt(k); }
-      mseDirty(); msePreview();
-    };
-    if (el.type === "text") el.oninput = el.onchange;
-  });
-  Array.prototype.forEach.call(box.querySelectorAll("[data-pb]"), function (el) { el.onchange = function () { var id = el.getAttribute("data-pb"); if (el.value) M.E.pb[id] = el.value; else delete M.E.pb[id]; mseDirty(); msePreview(); }; });
-  box.querySelector("[data-reset]").onclick = function () { Object.keys(M.D.def).forEach(function (k) { S[k] = M.D.def[k]; }); mseDirty(); mseSide(); msePreview(); };
-}
-function mseEnsureOrd(T) { var E = MSE.E; if (!E.ord[T.id] || !E.ord[T.id].length) E.ord[T.id] = mseOrder(T).map(function (u) { return u.k; }); return E.ord[T.id]; }
-function mseContentTab(box) {
-  var M = MSE, E = M.E, c = M.D.chapters[M.ch];
-  if (M.ti >= c.titles.length) M.ti = 0;
-  var T = c.titles[M.ti];
-  var chOpt = M.D.chapters.map(function (x, i) { return '<option value="' + i + '"' + (i === M.ch ? " selected" : "") + ">第" + x.no + "章 " + mseEsc(x.name) + "</option>"; }).join("");
-  var tiOpt = c.titles.map(function (x, i) { return '<option value="' + i + '"' + (i === M.ti ? " selected" : "") + ">" + mseEsc(x.name) + "</option>"; }).join("");
-  var html = '<div class="mse-sel"><select class="mse-chsel">' + chOpt + '</select><select class="mse-tisel">' + (tiOpt || "<option>（這章沒有小節）</option>") + '</select><div class="mse-note">這裡的修改<b>只套用在微軟版</b>，不會改到 Google 版。Google 版之後改的內容仍會帶進來；同一段兩邊都改過，以微軟版為準。</div></div>';
-  if (T) {
-    var ho = E.ov["H" + T.id] || {};
-    html += '<div class="mse-card' + (ho.hide ? " hid" : "") + '"><div class="mse-ch"><span class="ty">小節標題</span><span class="sp"></span>' + (E.ov["H" + T.id] ? '<span class="ed">已修改</span><button data-rs="H' + mseEsc(T.id) + '">還原</button>' : "") + '</div><div class="mse-cb"><textarea rows="1" data-hx="1">' + mseEsc(typeof ho.x === "string" ? ho.x : T.name) + '</textarea><div class="mse-op"><label><input type="checkbox" data-hh="1"' + (ho.hide ? " checked" : "") + "> 微軟版隱藏</label></div></div></div>";
-    mseOrder(T).forEach(function (u, i) {
-      var o = E.ov[u.k] || {}, ed = !!E.ov[u.k] || u.add, txt = u.t === "raw" || u.t === "hr" || u.t === "embed";
-      var ops = [];
-      if (/^(head|item|p|box|quote)$/.test(u.t)) {
-        ops.push('<label>字級 <select data-f="fs" data-i="' + i + '"><option value=""' + (!o.fs ? " selected" : "") + '>標準</option><option value="s"' + (o.fs === "s" ? " selected" : "") + '>小</option><option value="l"' + (o.fs === "l" ? " selected" : "") + ">大</option></select></label>");
-        ops.push('<label>顏色 <select data-f="col" data-i="' + i + '">' + MSE_COL.map(function (cc) { return '<option value="' + cc[0] + '"' + ((o.col || "") === cc[0] ? " selected" : "") + ">" + cc[1] + "</option>"; }).join("") + "</select></label>");
-      }
-      if (/^(head|item|p|box|quote)$/.test(u.t)) {
-        ops.push('<label>行距 <select data-f="lh" data-i="' + i + '"><option value="">預設' + (u.lh ? "（Google " + u.lh + "）" : "") + "</option>" + MSE_LHS.map(function (v) { return '<option value="' + v + '"' + (mseLhOk(o.lh) === v ? " selected" : "") + ">" + (v.indexOf(".") < 0 ? v + ".0" : v) + "</option>"; }).join("") + "</select></label>");
-        ops.push('<label>段後間距 <select data-f="pg" data-i="' + i + '"><option value="">預設</option>' + MSE_PGS.map(function (v) { return '<option value="' + v + '"' + (o.pg !== undefined && o.pg !== "" && +o.pg === v ? " selected" : "") + ">" + v + " px</option>"; }).join("") + "</select></label>");
-      }
-      if (u.t === "img") ops.push('<label>大小 <input type="range" min="20" max="100" step="5" value="' + (o.z || 100) + '" data-f="z" data-i="' + i + '"> <b>' + (o.z || 100) + "%</b></label>");
-      if (!u.add) ops.push('<label><input type="checkbox" data-f="hide" data-i="' + i + '"' + (o.hide ? " checked" : "") + "> 微軟版隱藏</label>");
-      var body = txt ? '<div class="raw">' + (u.t === "raw" ? u.html.replace(/<img[^>]*>/g, "🖼") : MSE_TY[u.t]) + "</div>" : '<textarea data-f="x" data-i="' + i + '" rows="' + (u.t === "head" || u.t === "img" ? 1 : 2) + '" placeholder="' + (u.t === "img" ? "圖片說明（可空白）" : "") + '">' + mseEsc(typeof o.x === "string" ? o.x : u.x) + "</textarea>";
-      html += '<div class="mse-card' + (o.hide ? " hid" : "") + '" draggable="true" data-i="' + i + '"><div class="mse-ch"><span class="hd">≡</span><span class="ty">' + (MSE_TY[u.t] || u.t) + (u.m ? " " + mseEsc(u.m) : "") + (u.add ? "（新增）" : "") + '</span><span class="sp"></span>' +
-        (ed && !u.add ? '<span class="ed">已修改</span><button data-rs="' + mseEsc(u.k) + '">還原</button>' : "") + '<button data-mv="-1" data-i="' + i + '">↑</button><button data-mv="1" data-i="' + i + '">↓</button>' + (u.add ? '<button data-del="' + i + '">刪除</button>' : "") +
-        '</div><div class="mse-cb">' + body + '<div class="mse-op">' + ops.join("") + "</div></div></div>";
-    });
-    html += '<div class="mse-add"><span class="mse-note">新增：</span><button data-add="head">＋ 子標題</button><button data-add="item">＋ 編號項目</button><button data-add="p">＋ 文字段落</button></div>';
-  }
-  box.innerHTML = html;
-  box.querySelector(".mse-chsel").onchange = function () { M.ch = +this.value; M.ti = 0; M.sp = 0; mseSide(); msePreview(); };
-  var ts = box.querySelector(".mse-tisel"); if (ts) ts.onchange = function () { M.ti = +this.value; mseSide(); mseJump(); };
-  if (!T) return;
-  var list = mseOrder(T), set = function (k, f, v) { var o = E.ov[k] || {}; if (v === "" || v === false || v === null || v === undefined) delete o[f]; else o[f] = v; if (Object.keys(o).length) E.ov[k] = o; else delete E.ov[k]; };
-  var hx = box.querySelector("[data-hx]");
-  hx.oninput = function () { set("H" + T.id, "x", hx.value === T.name ? "" : hx.value); mseDirty(); msePreview(); };
-  hx.onchange = function () { mseSide(); };
-  box.querySelector("[data-hh]").onchange = function () { set("H" + T.id, "hide", this.checked ? 1 : ""); mseDirty(); mseSide(); msePreview(); };
-  Array.prototype.forEach.call(box.querySelectorAll("[data-f]"), function (el) {
-    var u = list[+el.getAttribute("data-i")], f = el.getAttribute("data-f");
-    var go = function (re) {
-      if (u.add) { if (f === "x") E.add[u.k].x = el.value; else set(u.k, f, el.type === "checkbox" ? (el.checked ? 1 : "") : f === "z" ? (+el.value < 100 ? +el.value : "") : el.value); }
-      else set(u.k, f, el.type === "checkbox" ? (el.checked ? 1 : "") : f === "z" ? (+el.value < 100 ? +el.value : "") : f === "x" ? (el.value === u.x ? "" : el.value) : el.value);
-      if (f === "z") { var b = el.parentNode.querySelector("b"); if (b) b.textContent = el.value + "%"; }
-      mseDirty(); msePreview(); if (re) mseSide();
-    };
-    if (el.tagName === "TEXTAREA" || el.type === "range") { el.oninput = function () { go(false); }; el.onchange = function () { mseSide(); }; }
-    else el.onchange = function () { go(true); };
-  });
-  Array.prototype.forEach.call(box.querySelectorAll("[data-rs]"), function (el) { el.onclick = function () { delete E.ov[el.getAttribute("data-rs")]; mseDirty(); mseSide(); msePreview(); }; });
-  var move = function (from, to) {
-    if (to < 0 || to >= list.length || from === to) return;
-    var o = mseEnsureOrd(T), keys = list.map(function (u) { return u.k; }), k = keys.splice(from, 1)[0];
-    keys.splice(to, 0, k); E.ord[T.id] = keys; o = null; mseDirty(); mseSide(); msePreview();
+function msvCtl(box) {
+  if (msvWait(box)) return;
+  if (ED.cur.kind !== "title" && ED.cur.kind !== "ch") return;
+  if (!$("#msvcss")) document.head.appendChild(h("style", { id: "msvcss" }, [MSE_CSS]));
+  var M = MSE, S = M.S, R = M.D.rng, t = ED.cur.kind === "title" ? edTitle(ED.cur.id) : null;
+  var rg = function (k, lab, step) {
+    var out = h("b", {}, [mseFmt(k)]), r = h("input", { type: "range", min: String(R[k][0]), max: String(R[k][1]), step: String(step || 1), "aria-label": lab, "data-k": k });
+    r.value = String(S[k]);
+    r.oninput = function () { S[k] = +r.value; out.textContent = mseFmt(k); msvDirty(); };
+    return h("label", { class: "msv-r" }, [h("span", {}, [lab]), r, out]);
   };
-  Array.prototype.forEach.call(box.querySelectorAll("[data-mv]"), function (el) { el.onclick = function () { var i = +el.getAttribute("data-i"); move(i, i + +el.getAttribute("data-mv")); }; });
-  Array.prototype.forEach.call(box.querySelectorAll("[data-del]"), function (el) { el.onclick = function () { var u = list[+el.getAttribute("data-del")]; delete E.add[u.k]; delete E.ov[u.k]; E.ord[T.id] = mseEnsureOrd(T).filter(function (k) { return k !== u.k; }); mseDirty(); mseSide(); msePreview(); }; });
-  Array.prototype.forEach.call(box.querySelectorAll("[data-add]"), function (el) {
-    el.onclick = function () {
-      var t = el.getAttribute("data-add"), k = "n:" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
-      E.add[k] = { t: t, x: t === "head" ? "新的子標題" : "新的內容", m: t === "item" ? "•" : "" };
-      mseEnsureOrd(T).push(k); mseDirty(); mseSide(); msePreview();
-      var cards = box.querySelectorAll(".mse-card"); if (cards.length) cards[cards.length - 1].scrollIntoView({ block: "nearest" });
-    };
-  });
-  var from = null;
-  Array.prototype.forEach.call(box.querySelectorAll(".mse-card[draggable]"), function (el) {
-    el.ondragstart = function (e) { if (e.target && e.target.tagName === "TEXTAREA") { e.preventDefault(); return; } from = +el.getAttribute("data-i"); el.classList.add("drag"); };
-    el.ondragend = function () { el.classList.remove("drag"); };
-    el.ondragover = function (e) { e.preventDefault(); };
-    el.ondrop = function (e) { e.preventDefault(); if (from !== null) move(from, +el.getAttribute("data-i")); from = null; };
-  });
+  var cl = function (k, lab) {
+    var c = h("input", { type: "color", "aria-label": lab, "data-k": k }); c.value = S[k];
+    c.oninput = function () { S[k] = c.value; msvDirty(); };
+    return h("label", { class: "msv-c" }, [c, h("span", {}, [lab])]);
+  };
+  var rb = btn("整本還原預設樣式", function () { Object.keys(M.D.def).forEach(function (k) { S[k] = M.D.def[k]; }); renderSizeCtl(); msvDirty(); }, "sm");
+  var grp = function (id, name, kids) {
+    var d = h("details", { class: "msv-g" }, [h("summary", {}, [name]), h("div", { class: "msv-b" }, kids.concat(id === "a" ? [rb] : []))]);
+    d.open = !!M.op[id]; d.ontoggle = function () { M.op[id] = d.open ? 1 : 0; };
+    return d;
+  };
+  var ic = h("input", { type: "text", class: "in sm", maxlength: "4", "aria-label": "章節圖示" }); ic.value = S.icon;
+  ic.oninput = function () { S.icon = ic.value || M.D.def.icon; msvDirty(); };
+  var hr = h("input", { type: "checkbox" }); hr.checked = !!S.hr;
+  hr.onchange = function () { S.hr = hr.checked ? 1 : 0; msvDirty(); };
+  box.appendChild(h("div", { class: "msv-h" }, [lbl("二", "微軟版樣式（整本）"), h("span", { id: "msvst", class: "muted", "aria-live": "polite" }, [M.msg || ""])]));
+  var gs = h("div", { class: "msv-gs" }); box.appendChild(gs);
+  gs.appendChild(grp("a", "標題與間距", [rg("h1", "章名大小"), rg("h2", "標題大小"), rg("lh", "行距"), rg("pg", "段落間距", 2), rg("ht", "標題上方", 2), rg("hb", "標題下方", 2), rg("pad", "左右留白", 2), rg("ind", "編號縮排", 2), h("label", { class: "msv-c" }, [hr, h("span", {}, ["標題下加分隔線"])])]));
+  gs.appendChild(grp("b", "頁面大小", [rg("cap", "每頁高度", 20), rg("pw", "每頁寬度"), rg("ar", "箭頭大小")]));
+  gs.appendChild(grp("c", "顏色與圖示", [cl("cNav", "上方列"), cl("cCur", "目前標題"), cl("cPg", "書頁"), cl("cPh", "照片標籤"), h("label", { class: "msv-c" }, [ic, h("span", {}, ["章節圖示"])])]));
+  if (t) {
+    var ps = h("select", { class: "in sm", "aria-label": "這個標題怎麼分頁" }, [["", t.pb === true ? "照翻頁設定（從新的一頁開始）" : "自動"], ["new", "從新的一頁開始"], ["keep", "不要拆開"]].map(function (x) { return h("option", { value: x[0] }, [x[1]]); }));
+    ps.value = M.E.pb[t.id] || "";
+    ps.onchange = function () { if (ps.value) M.E.pb[t.id] = ps.value; else delete M.E.pb[t.id]; msvDirty(); };
+    gs.appendChild(grp("d", "分頁（這個標題）", [ps]));
+  }
 }
-function mseJump() {
-  var M = MSE, c = M.D.chapters[M.ch], T = c.titles[M.ti];
-  if (!T) return;
-  var pages = msePaginate(mseChapterUnits(c)), ho = M.E.ov["H" + T.id] || {}, nm = typeof ho.x === "string" && ho.x ? ho.x : T.name;
-  for (var i = 0; i < pages.length; i++) if (pages[i].units.some(function (u) { return u.sec === nm; })) { M.sp = Math.floor(i / 2); break; }
-  msePreview();
-}
-function mseSide() {
-  var M = MSE, as = M.root.querySelector(".mse-as"), y = as.scrollTop;
-  as.innerHTML = '<div class="mse-tabs"><button data-t="style"' + (M.tab === "style" ? ' class="on"' : "") + '>樣式設定</button><button data-t="content"' + (M.tab === "content" ? ' class="on"' : "") + ">內容編輯</button></div><div class=\"mse-pane\"></div>";
-  Array.prototype.forEach.call(as.querySelectorAll(".mse-tabs button"), function (b) { b.onclick = function () { M.tab = b.getAttribute("data-t"); mseSide(); }; });
-  var pane = as.querySelector(".mse-pane");
-  if (M.tab === "style") mseStyleTab(pane); else mseContentTab(pane);
-  as.scrollTop = y;
-}
-function mseSave(b) {
-  var M = MSE;
-  b.disabled = true;
-  var st = M.root.querySelector(".mse-hd .st"); st.textContent = "儲存中…（會一起重新匯出，約 10–30 秒）";
-  var p = { st: M.S, pb: M.E.pb, ov: M.E.ov, ord: M.E.ord, add: M.E.add };
-  call("hbMs", ["save", JSON.stringify(p)], { ms: 180000 }).then(function (r) {
-    b.disabled = false;
-    if (!r || r.ok !== 1) { st.textContent = "● 有修改還沒儲存"; toast("❌ 沒有存進去：" + (r && r.err || "請再試一次")); return; }
-    M.dirty = false; st.textContent = "✅ 已儲存（第 " + r.seq + " 版）";
-    toast("✅ 已儲存。SharePoint 大約 15–30 分鐘內會自動更新");
-  }, function (e) { b.disabled = false; st.textContent = "● 有修改還沒儲存"; toast("❌ " + (e && e.message || "沒有存進去")); });
-}
-function mseClose() {
-  var M = MSE;
-  var bye = function () { if (M.root) M.root.remove(); if (M.css) M.css.remove(); document.removeEventListener("keydown", M.key, true); MSE = null; };
-  if (!M.dirty) { bye(); return; }
-  modal({ title: "還沒儲存，要關閉嗎？", lines: ["關閉後，這次在微軟版編輯器做的修改都會不見。"], buttons: [{ label: "不要", cls: "sm" }, { label: "不存，關閉", cls: "sm bad", fn: bye }] });
-}
-function msEdOpen() {
-  if (MSE) return;
-  var css = document.createElement("style"); css.textContent = MSE_CSS; document.head.appendChild(css);
-  var root = document.createElement("div"); root.className = "mse"; root.setAttribute("role", "dialog"); root.setAttribute("aria-modal", "true");
-  root.innerHTML = '<div class="mse-hd"><b>🪟 微軟版編輯器</b><span class="st">讀取中…</span><span class="sp"></span><button class="pri" type="button" disabled>儲存並同步</button><button type="button">關閉</button></div><div class="mse-bd"><div class="mse-as"><div class="mse-g">讀取中…</div></div><div class="mse-pv"></div></div>';
-  document.body.appendChild(root);
-  MSE = { root: root, css: css, dirty: false, ch: 0, ti: 0, sp: 0, tab: "style" };
-  MSE.key = function (e) { if (e.key === "Escape" && MSE) { e.stopPropagation(); mseClose(); } };
-  document.addEventListener("keydown", MSE.key, true);
-  var bs = root.querySelectorAll(".mse-hd button");
-  bs[1].onclick = mseClose;
-  bs[0].onclick = function () { mseSave(bs[0]); };
-  call("hbMs", ["get"], { ms: 120000 }).then(function (r) {
-    if (!MSE) return;
-    if (!r || r.ok !== 1) { root.querySelector(".mse-hd .st").textContent = "❌ " + (r && r.err || "讀不到資料"); return; }
-    var E = r.E || {};
-    MSE.D = r; MSE.S = JSON.parse(JSON.stringify(r.st)); MSE.E = { pb: E.pb || {}, ov: E.ov || {}, ord: E.ord || {}, add: E.add || {} };
-    root.querySelector(".mse-hd .st").textContent = "目前是第 " + (E.seq || 0) + " 版設定";
-    bs[0].disabled = false;
-    mseSide(); msePreview();
-  }, function (e) { if (MSE) root.querySelector(".mse-hd .st").textContent = "❌ " + (e && e.message || "讀不到資料"); });
+function msvPreview(body, meter, pvw) {
+  if (!msvOk() || !MSE || MSE.load || MSE.err) return;
+  var kind = ED.cur.kind;
+  if (kind !== "title" && kind !== "ch") { body.appendChild(h("div", { class: "pvempty" }, ["微軟版沒有這個畫面。", "選左邊的章元或標題就看得到。"])); return; }
+  var t = kind === "title" ? edTitle(ED.cur.id) : null, ch = edCh(t ? t.ch : ED.cur.id);
+  if (!ch) return;
+  var M = MSE, S = M.S, no = ED.chapters.indexOf(ch) + 1;
+  var c = { no: no, name: ch.name, titles: (ED.titles[ch.id] || []).map(function (x) { return { id: x.id, name: x.name || "", lv: x.lv === 2 || x.lv === 3 ? x.lv : 1, pb: x.pb === true ? "new" : "", units: msvUnits(x) }; }) };
+  var pages = msePaginate(mseChapterUnits(c)), n = pages.length / 2, at = kind + ":" + ED.cur.id;
+  if (M.at !== at) {
+    M.at = at; M.sp = 0;
+    if (t) for (var i = 0; i < pages.length; i++) if (pages[i].units.some(function (u) { return u.tid === t.id; })) { M.sp = Math.floor(i / 2); break; }
+  }
+  M.sp = Math.max(0, Math.min(n - 1, M.sp));
+  var go = function (d) { M.sp += d; refreshPreview(); }, nar = pvw < 640, W = nar ? 490 : 980;
+  var L = pages[M.sp * 2], R = pages[M.sp * 2 + 1], sec = L.sec || R.sec || "";
+  var pg = function (p) { return h("div", { class: "mse-pg", style: "width:" + (nar ? 100 : S.pw) + "%;background:" + S.cPg + (nar ? ";border-top:1px solid #e2dccf" : "") + ";padding:8px " + S.pad + "px;line-height:" + S.lh / 10, html: mseTight(p.units.map(function (u) { return u.html; }).join("")) }); };
+  var sd = function (d, x) { var b = h("button", { class: "mse-sd", type: "button", "aria-label": d < 0 ? "上一頁" : "下一頁", style: "width:" + (50 - S.pw) + "%;font-size:" + S.ar + "px;background:" + S.cPg }, [x]); b.onclick = function () { go(d); }; b.disabled = d < 0 ? M.sp === 0 : M.sp >= n - 1; return b; };
+  var nav = h("div", { class: "mse-nav", style: "background:" + S.cNav }, [h("span", {}, [S.icon + "第" + no + "章 " + ch.name + " ", sec ? h("span", { class: "cur", style: "background:" + S.cCur }, [sec]) : null, h("span", { class: "dim" }, ["　第 " + (M.sp * 2 + 1) + "–" + (M.sp * 2 + 2) + " 頁／共 " + pages.length + " 頁"])]), nar ? null : h("span", { class: "dim" }, ["‹ 上一頁 ｜ 🏠 目錄 ｜ 下一頁 ›"])]);
+  var gb = function (d, x) { var b = btn(x, function () { go(d); }, "sm"); b.disabled = d < 0 ? M.sp === 0 : M.sp >= n - 1; return b; };
+  if (nar) body.appendChild(h("div", { class: "msv-go" }, [gb(-1, "‹ 上一頁"), gb(1, "下一頁 ›")]));
+  var bk = h("div", { class: "mse-bk", style: "width:" + W + "px" }, [nav, nar ? h("div", {}, [pg(L), R.units.length ? pg(R) : null]) : h("div", { class: "mse-sp", style: "min-height:" + Math.round(S.cap * 0.75) + "px" }, [sd(-1, "‹"), pg(L), pg(R), sd(1, "›")])]);
+  var z = Math.min(1, (pvw - 28) / W); if (z < 1) bk.style.zoom = z.toFixed(3);
+  Array.prototype.forEach.call(bk.querySelectorAll("a"), function (a) { a.onclick = function (e) { e.preventDefault(); }; });
+  body.appendChild(h("div", { class: "msv-w" }, [bk]));
+  meter.appendChild(hint((nar ? "視窗窄，兩頁先上下排；SharePoint 上是左右兩頁，按 ⛶ 就看得到。" : z < 1 ? "這裡縮小到 " + Math.round(z * 100) + "% 顯示。" : "") + "分頁是估計的，實際以 SharePoint 為準。"));
 }
 
 function verOpen() {
@@ -17434,6 +17466,7 @@ function renderSymForm(f) {
 function edLocalImgs() { var n = 0; JSON.stringify(edHb(), function (k, v) { if (typeof v === "string" && v.indexOf("data:") === 0) n++; return v; }); return n; }
 function saveEd(force, auto) {
   if (!ED) return;
+  msvSave(auto);
   if (ED.saving) {
     if (!auto) { ED.wantSave = { force: !!force }; toast("正在自動儲存：好了以後會接著再存一次"); }
     return;
@@ -17532,17 +17565,17 @@ function refreshForEdit() {
   }, function (e) { toast("❌ " + e.message); });
 }
 function discardEd() {
-  if (!ED.dirty) { toast("沒有要放棄的修改"); return; }
+  if (!ED.dirty && !(MSE && MSE.dirty)) { toast("沒有要放棄的修改"); return; }
   modal({ title: "放棄還沒儲存的修改？", lines: ["會回到上一次儲存的內容（已經上傳的圖片會留在雲端資料夾，但不會出現在手冊裡）。"], buttons: [{ label: "不要", cls: "sm" }, { label: "放棄修改", cls: "sm bad", fn: function () {
     var cur = ED.cur, mode = ED.mode; AS.pause = ""; clearTimeout(AS.t); AS.t = null; AS.fail = 0;
-    edReset(); edPick(cur, mode); renderEdit(); toast("已還原成上一次儲存的內容");
+    msvReset(); edReset(); edPick(cur, mode); renderEdit(); toast("已還原成上一次儲存的內容");
   } }] });
 }
 function renderToolbar() {
   var tb = $("#edtb"); tb.innerHTML = "";
   var isT = ED.cur.kind === "title";
   var vb = h("button", { class: "btn sm verb", id: "edVer", type: "button", title: "每 10 分鐘留一份舊的（最多 50 份）：改錯了可以換回去", onclick: verOpen }, ["🕘 舊版本"]);
-  tb.appendChild(vb); tb.appendChild(btn("🪟 微軟版", msEdOpen, "sm"));
+  tb.appendChild(vb);
   var sb = btn("儲存", function () { saveEd(false); }, "pri"); sb.id = "edSave";
   tb.appendChild(sb);
   tb.appendChild(btn("放棄修改", discardEd));
@@ -17923,17 +17956,17 @@ function blockEditor(t, b, i) {
   decB.disabled = !_yzBlockInd_(b); incB.disabled = _yzBlockInd_(b) >= YZ_IND_MAX;
   var mrg = mergeOk(t, i) ? btn("⤴ 併到上一塊", function () { mergeUp(t, i); }, "sm mrgb") : null;
   if (mrg) mrg.title = mergeTip(t, i);
-  var visSel = h("select", { class: "in sm visb", title: "這一塊顯示在哪裡：LINE、網頁都顯示／只在 LINE／只在網頁（例如照片只給 LINE 看、繪圖只給網頁看）。搜尋也一樣：LINE 搜不到只在網頁的字，反過來也是", "aria-label": "這一塊顯示在哪裡" },
-    [["", "💬🌐 LINE、網頁都顯示"], ["line", "💬 只在 LINE"], ["web", "🌐 只在網頁"]].map(function (x) { return h("option", { value: x[0] }, [x[1]]); }));
-  visSel.value = b.only === "line" || b.only === "web" ? b.only : "";
+  var visSel = h("select", { class: "in sm visb", title: "這一塊顯示在哪裡：LINE、網頁、微軟版（SharePoint）可以分開選（例如照片只給 LINE 看、繪圖只給網頁看）。搜尋也一樣：LINE 搜不到只在網頁的字，反過來也是", "aria-label": "這一塊顯示在哪裡" },
+    msvVisOpts().map(function (x) { return h("option", { value: x[0] }, [x[1]]); }));
+  visSel.value = msvVis(b);
   visSel.onchange = function () {
     var v = visSel.value;
-    if (v && !bk41Ok()) { visSel.value = b.only === "line" || b.only === "web" ? b.only : ""; bk41Warn("只在 LINE／只在網頁"); return; }
-    if (v) b.only = v; else delete b.only;
+    if (v && !bk41Ok()) { visSel.value = msvVis(b); bk41Warn("只在 LINE／只在網頁"); return; }
+    msvVisSet(b, v);
     renderForm(); changed();
-    toast(v === "line" ? "💬 這一塊只在 LINE 顯示：網頁看不到，網頁搜尋也找不到" : v === "web" ? "🌐 這一塊只在網頁顯示：LINE 看不到，LINE 搜尋也找不到" : "這一塊 LINE、網頁都顯示");
+    toast({ line: "💬 這一塊只在 LINE 顯示：網頁、微軟版看不到，網頁搜尋也找不到", web: "🌐🪟 這一塊 LINE 不顯示，LINE 搜尋也找不到", w: "🌐 這一塊只在網頁顯示：LINE、微軟版看不到", nms: "💬🌐 這一塊在微軟版不顯示", ms: "🪟 這一塊只在微軟版顯示：LINE、網頁看不到，也搜尋不到" }[v] || "這一塊全部都顯示");
   };
-  if (brkBtn && b.only === "web") brkBtn.hidden = true;
+  if (brkBtn && (b.only === "web" || b.only === "ms")) brkBtn.hidden = true;
   var cpB = btn("📋 複製", function () { edClipBlocks(t, [i]); }, "sm cpb");
   cpB.title = "複製這一塊（文字、圖片、表格…格式都帶著）：到要放的標題，點一下某一塊，按最上面的「📌 貼上整塊」（會放在那一塊後面）";
   var lead1 = (t.blocks || []).filter(function (x) { return !_yzOnlyHide_(x, "web"); })[0] === b;
@@ -17993,7 +18026,7 @@ function blockEditor(t, b, i) {
       body.appendChild(h("div", { class: "drw-rec" }, [btn("🔀 還原成繪圖", function () { drRecover(b, function () { renderForm(); changed(); }); }, "sm"), h("span", { class: "muted" }, ["這張圖是繪圖（流程圖）畫的（退回舊版本時變成一般的圖）：按這裡就能再用繪圖改"])]));
     }
   }
-  var blk = h("div", { class: "blk" + (ED.ab === i ? " act" : "") + (b.brk && i > 0 ? " brk" : "") + (b.only === "line" ? " only-line" : b.only === "web" ? " only-web" : ""), "data-i": String(i), "data-ind": _yzBlockInd_(b) ? String(_yzBlockInd_(b)) : null }, [head, body]);
+  var blk = h("div", { class: "blk" + (ED.ab === i ? " act" : "") + (b.brk && i > 0 ? " brk" : "") + (b.only === "line" ? " only-line" : b.only === "web" ? " only-web" : b.only === "ms" ? " only-ms" : ""), "data-i": String(i), "data-ind": _yzBlockInd_(b) ? String(_yzBlockInd_(b)) : null }, [head, body]);
   if (rte) blk._rte = rte;
   return blk;
 }
@@ -18116,7 +18149,7 @@ function edImgReady(b) { return !!(b && b.t === "img" && !b.draw && b.url && b.f
 function mergeKind(t, i) {
   var b = t.blocks[i], pv = t.blocks[i - 1];
   if (!(i > 0 && pv && b) || !(b.t === "text" || edImgReady(b) || b.t === "table")) return "";
-  if ((b.only || "") !== (pv.only || "")) return "";
+  if (msvVis(b) !== msvVis(pv)) return "";
   if (pv.t === "text" || edImgReady(pv) || pv.t === "table") return "text";
   if (pv.t === "ladder" && edImgReady(b)) return "ladder";
   return "";
@@ -18296,6 +18329,7 @@ function edTblSplitAll(b, ids) {
   if (b.pb) out[0].pb = true;
   if (b.kp) out.forEach(function (x) { x.kp = true; });
   if (b.only) out.forEach(function (x) { x.only = b.only; });
+  if (b.nms) out.forEach(function (x) { x.nms = 1; });
   return out;
 }
 function edTblScanOld() {
@@ -19599,9 +19633,10 @@ function placePv() {
   w.classList.toggle("max", PV.max);
 }
 function buildPvWin() {
+  MSE = null;
   var old = $("#pvwin"); if (old) old.remove();
   var seg = h("div", { class: "seg", id: "pvseg" });
-  [["line", "LINE 卡片"], ["web", "網頁"]].forEach(function (p) {
+  [["line", "LINE 卡片"], ["web", "網頁"], ["ms", "微軟版"]].forEach(function (p) {
     var b = h("button", { class: ED.view === p[0] ? "on" : "", "data-v": p[0] }, [p[1]]);
     b.onclick = function () { ED.view = p[0]; $$("button", seg).forEach(function (x) { x.classList.toggle("on", x.getAttribute("data-v") === ED.view); }); renderSizeCtl(); refreshPreview(); };
     seg.appendChild(b);
@@ -19672,6 +19707,7 @@ function laySeg(t, small) {
 }
 function renderSizeCtl() {
   var box = $("#pvsize"); if (!box) return; box.innerHTML = "";
+  if (ED.view === "ms" && ED.cur.kind !== "qz") { msvCtl(box); return; }
   if (ED.cur.kind === "map") {
     if (ED.view === "line") {
       box.appendChild(lbl("二", "LINE 卡片大小（目錄圖）", mk(6)));
@@ -19712,6 +19748,7 @@ function refreshPreview() {
   var pvw = $("#pvc").clientWidth || 380;
   var stackOf = function (bubbles) { var st = h("div", { class: "pvstack" }); bubbles.forEach(function (b) { st.appendChild(FlexView.render(b, {})); }); return h("div", { class: "pvwrap" }, [st]); };
   if (ED.cur.kind === "qz") { qePreview(body, meter); return; }
+  if (ED.view === "ms") { msvPreview(body, meter, pvw); return; }
   if (ED.cur.kind === "mq") {
     if (ED.view === "line") { body.appendChild(h("div", { class: "pvempty" }, ["LINE 沒有跑馬燈（只有網頁有）。", "切到上面的「網頁」看樣子。"])); return; }
     body.appendChild(h("div", { class: "mqpv", style: "padding:10px" }, [(mq52Ok() ? mqPreview : mqPreview1)(edMq())]));
