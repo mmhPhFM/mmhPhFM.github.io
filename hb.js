@@ -3618,13 +3618,14 @@ function _yzTopOf_(b, hero, head) {
 
 function _yzChapterBubble_(ch, nTitles) {
   var open = _yzPB_("yz=c&c=" + ch.id, "打開");
-  var body = [{ type: "text", text: (ch.ico ? ch.ico + " " : "") + ch.name, size: "md", weight: "bold", wrap: true, color: "#1F1F1F" }];
+  var pn = _yzIcoN_(ch.ico, "22px"), body = [{ type: "text", text: _yzIcoT_(ch.ico) + ch.name, size: "md", weight: "bold", wrap: true, color: "#1F1F1F" }];
+  if (pn) { body[0].gravity = "center"; body = [{ type: "box", layout: "horizontal", spacing: "sm", contents: [pn, body[0]] }]; }
   var intro = _yzT_(ch.intro, { size: "xs", color: "#5F6B7A", margin: "sm", maxLines: 3 });
   if (intro) body.push(intro);
   body.push({ type: "text", text: nTitles ? nTitles + " 個標題" : "🔒 還在整理", size: "xxs", color: "#7B8696", margin: "sm" });
   var b = { type: "bubble", size: ch.size || "kilo" }, bg = _yzChBg_(ch);
   if (bg && YZ_CFG.imgDirect) b.hero = { type: "image", url: bg, size: "full", aspectRatio: "20:13", aspectMode: "cover", action: open };
-  else b.hero = { type: "box", layout: "vertical", backgroundColor: YZ_ACCENT, paddingAll: "18px", action: open, contents: [{ type: "text", text: ch.ico || "📘", size: "3xl", align: "center", color: "#FFFFFF" }] };
+  else b.hero = { type: "box", layout: "vertical", backgroundColor: YZ_ACCENT, paddingAll: "18px", action: open, contents: [{ type: "text", text: _yzIcoT_(ch.ico).trim() || "📘", size: "3xl", align: "center", color: "#FFFFFF" }] };
   b.body = { type: "box", layout: "vertical", paddingAll: "12px", contents: body, action: open };
   b.footer = { type: "box", layout: "vertical", paddingAll: "10px", spacing: "xs", contents: [
     { type: "button", style: "primary", color: YZ_ACCENT, height: "sm", action: _yzPB_("yz=c&c=" + ch.id, "打開這一章") },
@@ -3716,6 +3717,14 @@ function _yzMapDims_(cat) {
   var sz = (cat && cat.size) || "giga", px = YZ_BUBBLE_PX[sz] || 340, ar = String((cat && cat.ar) || "20:13").split(":"), aw = Number(ar[0]) || 20, ah = Number(ar[1]) || 13;
   return { sz: sz, px: px, ih: px * ah / aw };
 }
+function _yzIcoIs_(s) { return /^[\uE101-\uE10B]/.test(String(s || "")); }
+function _yzIcoT_(s) { return !s || _yzIcoIs_(s) ? "" : s + " "; }
+var YZ_ICO_F = ["e32p6dkzrytt", "yg3et5k59zkt", "s5f2g8umivnp", "93k3gw7qvn9z", "2x1ttuqic1jo", "r6583a6ycl7l", "tdddw1iz3jps", "l0wrqomt5szl", "kjws4a9hnwox", "ra4p2jcdl8cu", "6fabwurujcod"];
+function _yzIcoN_(s, px) {
+  if (!_yzIcoIs_(s)) return null;
+  var b = typeof _ghBase_ === "function" ? _ghBase_() : typeof location !== "undefined" ? location.origin + "/" : "";
+  return b ? { type: "image", url: b + YZ_ICO_F[String(s).charCodeAt(0) - 0xE101] + ".png", size: px, aspectRatio: "1:1", aspectMode: "fit", flex: 0, gravity: "center" } : null;
+}
 function _yzMapIcoOf_(s) { return s.st === "lock" ? "🔒" : s.ico; }
 function _yzMapPillW_(s) {
   if (!s.label) return 0;
@@ -3767,7 +3776,7 @@ function _yzMapTag_(s, cat, hb) {
   var dot = { type: "box", layout: "vertical", flex: 0, width: D + "px", height: D + "px", cornerRadius: (D / 2) + "px", borderWidth: "2px", borderColor: "#FFFFFF", backgroundColor: dotCol, contents: [{ type: "filler" }] };
   var kids = [];
   if (g.pw) {
-    if (ico) kids.push({ type: "text", text: ico, size: "xxs", flex: 0, gravity: "center" });
+    if (ico) kids.push(_yzIcoN_(ico, "14px") || { type: "text", text: _yzIcoIs_(ico) ? "•" : ico, size: "xxs", flex: 0, gravity: "center" });
     kids.push({ type: "text", text: s.label, size: "xxs", weight: "bold", color: lock ? ink : "#13312F", flex: 0, gravity: "center" });
     if (s.st === "new") kids.push({ type: "text", text: "●", size: "xxs", color: YZ_MAP_NEW, flex: 0, gravity: "center" });
   }
@@ -4130,7 +4139,7 @@ function _yzTitleListBubble_(ch, titles, o) {
       ].filter(Boolean)
     });
   });
-  var nm = (ch.ico ? ch.ico + " " : "") + ch.name, sub = titles.length + " 個標題，點一個看內容";
+  var nm = _yzIcoT_(ch.ico) + ch.name, sub = titles.length + " 個標題，點一個看內容";
   return _yzTopOf_({
     type: "bubble", size: "mega",
     body: { type: "box", layout: "vertical", paddingAll: "4px", contents: rows },
@@ -4503,7 +4512,7 @@ function _yzContentBubble_(ch, ti, nodes, note, o) {
   ].filter(Boolean) });
   foot.push(_yzFoot_());
   var part = o.parts > 1 ? "（第 " + o.part + "／" + o.parts + " 張）" : "";
-  var top = "📘 藥戰手冊　" + (ch.ico ? ch.ico + " " : "") + ch.name + (o.path && o.path.length ? " › " + o.path.join(" › ") : "");
+  var top = "📘 藥戰手冊　" + _yzIcoT_(ch.ico) + ch.name + (o.path && o.path.length ? " › " + o.path.join(" › ") : "");
   var hero = !o.part || o.part === 1 ? _yzThemeHero_(ch, top, ti.name, part || null, "20:7") : null;
   return _yzTopOf_({
     type: "bubble", size: o.size || ti.size || "giga",
@@ -5650,7 +5659,7 @@ function h(tag, attrs, kids) {
     else if (k === "checked") e.checked = !!v;
     else e.setAttribute(k, v === true ? "" : v);
   }
-  (kids || []).forEach(function (c) { if (c === null || c === undefined || c === false) return; e.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+  (kids || []).forEach(function (c) { if (c === null || c === undefined || c === false) return; e.appendChild(typeof c === "string" ? icoTx(c) : c); });
   return e;
 }
 function btn(label, fn, cls) { return h("button", { class: "btn " + (cls || "sm"), type: "button", onclick: fn }, [label]); }
@@ -8272,6 +8281,46 @@ function webCatalogPano(parent, cat, hb, o) {
   return wrap;
 }
 function cssUrl(u) { u = svgOf(u) || u; return 'url("' + String(u || "").replace(/["\\\n\r]/g, "") + '")'; }
+var YZ_ICO_S = (function () {
+  var G = "#2F7A70", L = "#CFE8E2", D = "#1D4F49", R = "#D9483B", Y = "#F4B740", B = "#8A4B22", W = "#fff", S = "#3C82C4";
+  var st = function (c, w) { return 'stroke="' + c + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round" fill="none"'; };
+  var P = function (d, a) { return '<path d="' + d + '" ' + a + "/>"; }, F = function (d, c) { return P(d, 'fill="' + c + '"'); }, FS = function (d, c, s, w) { return P(d, 'fill="' + c + '" stroke="' + s + '" stroke-width="' + w + '" stroke-linejoin="round"'); };
+  var Q = function (x, y, w, h, r, a) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + r + '" ' + a + "/>"; }, C = function (x, y, r, a) { return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" ' + a + "/>"; }, f = function (c) { return 'fill="' + c + '"'; }, fs = function (c, s, w) { return f(c) + ' stroke="' + s + '" stroke-width="' + w + '"'; };
+  var X = function (x, y, r, c) { var a = r * .36, b = r * .72, e = r * .64; return F("M" + (x - a) + " " + (y - r) + "h" + b + "v" + e + "h" + e + "v" + b + "h" + -e + "v" + e + "h" + -b + "v" + -e + "h" + -e + "v" + -b + "h" + e + "z", c); };
+  var K = function (x, y, w, h, a, c1, c2) { var r = h / 2; return '<g transform="rotate(' + a + " " + x + " " + y + ')">' + Q(x - w / 2, y - r, w, h, r, f(c2)) + F("M" + x + " " + (y - r) + "h" + -(w / 2 - r) + "a" + r + " " + r + " 0 0 0 0 " + h + "h" + (w / 2 - r) + "z", c1) + Q(x - w / 2, y - r, w, h, r, st(D, 2.4)) + "</g>"; };
+  return [
+    F("M12 6h40a7 7 0 0 1 7 7v24a7 7 0 0 1-7 7H32L19 57V44h-7a7 7 0 0 1-7-7V13a7 7 0 0 1 7-7z", G) + K(32, 25, 32, 15, -28, R, W),
+    FS("M16 15h32l3.5 30a3.5 3.5 0 0 1-3.5 4h-32a3.5 3.5 0 0 1-3.5-4z", W, G, 3.6) + P("M23 20v-6a9 9 0 0 1 18 0v6", st(G, 3.6)) + X(32, 32, 9.5, R) + P("M12 57.5h37m-6-4.5 6.5 4.5-6.5 4.500", st(Y, 4)),
+    FS("M4 18h33v30H4z", W, R, 3.4) + FS("M37 26h12l11 11v11H37z", R, R, 3.4) + F("M42 30h6l6.5 7H42z", W) + X(20.5, 32, 8, R) + F("M12 11h12v6H12z", Y) + C(17, 49, 7, f(D)) + C(17, 49, 2.6, f(W)) + C(47, 49, 7, f(D)) + C(47, 49, 2.6, f(W)),
+    Q(8, 5, 36, 48, 5, fs(L, G, 3.4)) + P("M16 16h20M16 25h12M16 34h8", st(G, 3.4)) + P("M51 51l9 9", st(D, 6)) + C(42, 41, 14, fs(W, D, 3.8)) + P("M35 41l5 5.5 9-10.5", st(G, 4.6)),
+    Q(13, 4, 17, 9, 2.5, f(D)) + F("M15 13h13v5c0 3 8 5 8 12v25a5 5 0 0 1-5 5H12a5 5 0 0 1-5-5V30c0-7 8-9 8-12z", B) + Q(7, 33, 29, 17, 0, f(W)) + F("M21.5 35.5c3.8 4.6 5 6.200 5 8.200a5 5 0 0 1-10 0c0-2 1.200-3.600 5-8.200z", S) + FS("M41 38h19l-2.5 22h-14z", W, D, 3) + F("M42.8 47h15.4l-1.400 12h-12.600z", S),
+    C(23, 24, 18, fs(W, D, 3.2)) + P("M12.5 34.5l21-21", st(G, 3.6)) + K(42, 45, 36, 18, -32, G, Y),
+    P("M32 8v44", st(D, 4)) + P("M18 57h28", st(D, 5.4)) + P("M9 17c8 0 14-5 23-5s15 5 23 5", st(D, 4)) + C(32, 8, 4.2, f(Y)) + P("M12 18l-8 20h16zM52 18l-8 20h16z", st(G, 2.8)) + F("M2.5 38h19a9.5 9.5 0 0 1-19 0zM42.5 38h19a9.5 9.5 0 0 1-19 0z", G),
+    Q(7, 5, 38, 52, 5, fs(W, G, 3.4)) + P("M16 27V14h6.5a4 4 0 0 1 0 8H16m6 0 9 11m0-8-8 8", st(G, 3.2)) + P("M15 42h12M15 49h8", st(L, 3.6)) + C(45, 44, 15, fs(R, W, 3)) + P("M39.8 40a5.3 5.3 0 1 1 7.9 4.6c-1.9 1.100-2.700 2-2.700 4", st(W, 3.8)) + C(45, 53, 2.3, f(W)),
+    F("M12 5h38a4 4 0 0 1 4 4v50H16a7 7 0 0 1-7-7V9a4 4 0 0 1 3-4z", S) + FS("M54 47H16a5.5 5.5 0 0 0 0 11h38z", W, D, 2.6) + P("M9 52V9a4 4 0 0 1 4-4h37a4 4 0 0 1 4 4v38H16a7 7 0 0 0-7 6", st(D, 2.8)) + Q(19, 12, 26, 26, 4, f(W)) + X(32, 25, 9, R),
+    Q(7, 9, 42, 50, 5, fs(W, G, 3.4)) + Q(18, 4, 20, 10, 3.5, f(G)) + P("M14 24l3 3.200 5.500-6.200M14 37l3 3.200 5.500-6.200", st(R, 3.4)) + P("M28 25h13M28 38h7", st(G, 3.4)) + Q(14, 46, 7.5, 7.5, 1.8, st(G, 2.6)) + FS("M34 55l3-9 17-17 6 6-17 17z", Y, D, 2.6),
+    F("M4 16a4 4 0 0 1 4-4h15l6 7h27a4 4 0 0 1 4 4v12H4z", "#D9962B") + Q(15, 17, 34, 26, 3, fs(W, D, 2.4)) + F("M15 24h34v-4a3 3 0 0 0-3-3H18a3 3 0 0 0-3 3z", R) + F("M4 32h56l-3 24a4 4 0 0 1-4 3.5H11A4 4 0 0 1 7 56z", Y) + P("M22 45l7 7 13-13", st(D, 4.4))
+  ].map(function (x) { return "data:image/svg+xml;charset=utf-8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 64 64">' + x + "</svg>"); });
+})();
+var YZ_ICO_W = [[1, /諮詢/], [3, /急診/], [4, /覆核/], [5, /水藥|水劑/], [6, /錠/], [2, /發藥/], [7, /法規/], [8, /疑義/], [9, /規則|規定|規章/], [10, /問卷|考試/], [11, /行政/]];
+function icoTx(s) {
+  if (!YZ_ICO_S || !/[\uE101-\uE10B]/.test(s)) return document.createTextNode(s);
+  var o = document.createDocumentFragment();
+  s.split(/([\uE101-\uE10B])/).forEach(function (x) {
+    if (!x) return;
+    if (!_yzIcoIs_(x)) { o.appendChild(document.createTextNode(x)); return; }
+    var im = document.createElement("img"); im.className = "yzic"; im.alt = ""; im.draggable = false; im.src = YZ_ICO_S[x.charCodeAt(0) - 0xE101];
+    im.style.cssText = "display:inline-block;width:1.3em;height:1.3em;max-width:none;margin:0;vertical-align:-.28em;border:0;border-radius:0;box-shadow:none;background:none;object-fit:contain";
+    o.appendChild(im);
+  });
+  return o;
+}
+function icoWant(s) { var m = YZ_ICO_W.filter(function (w) { return w[1].test(String(s.label || "")); })[0]; return m ? String.fromCharCode(0xE100 + m[0]) : ""; }
+function mapIcoAll() {
+  var L = ED.cat.spots.map(function (s) { return [s, icoWant(s)]; }).filter(function (x) { return x[1] && x[0].ico !== x[1]; });
+  if (!L.length) { toast("已經都是設計小圖了"); return; }
+  modal({ title: "🎨 換成設計小圖", lines: L.map(function (x) { return (_yzIcoIs_(x[0].ico) ? "" : x[0].ico || "（無）") + "　→　" + x[1] + "　" + x[0].label; }).concat(["換上以後按「儲存」，網頁和 LINE 都會變；要改回來，點那個地點重新選圖示。"]), buttons: [{ label: "換上", cls: "sm pri", fn: function () { L.forEach(function (x) { x[0].ico = x[1]; }); renderTree(); renderForm(); changed(); toast("換好了，記得儲存"); } }, { label: "先不要", cls: "sm" }] });
+}
 function chIco(c, hb) { var o = _yzChIcons_(hb || HB); return (c && o[c.id]) || "📘"; }
 function chBgUrl(c) { return _yzChBg_(c); }
 function webChapterCard(c, n, o) {
@@ -20226,7 +20275,7 @@ function renderMapTree(c1) {
     ]));
   });
   if (!cat.spots.length) c1.appendChild(h("div", { class: "muted", style: "padding:6px 8px;font-size:12.5px" }, ["還沒有地點。按下面的「＋新增地點」，或在圖上快點兩下。"]));
-  c1.appendChild(h("div", { style: "padding-top:8px" }, [btn("＋新增地點", function () { mapAdd(); })]));
+  c1.appendChild(h("div", { style: "padding-top:8px" }, [btn("＋新增地點", function () { mapAdd(); }), " ", btn("🎨 換成設計小圖", mapIcoAll, "sm")]));
 }
 
 function renderMapForm(f) {
@@ -20457,7 +20506,7 @@ function renderMapForm(f) {
     });
     return g;
   }
-  var ICONS = ["💊", "💧", "🧊", "📞", "📋", "🚨", "🗂️", "💉", "📦", "🧾", "♻️", "❓"];
+  var ICONS = YZ_ICO_F.map(function (x, i) { return String.fromCharCode(0xE101 + i); }).concat(["💊", "💧", "🧊", "📞", "📋", "🚨", "🗂️", "💉", "📦", "🧾", "♻️", "❓"]);
   function drawPanel() {
     pn.innerHTML = ""; ui.nums = null;
     var s = edSpot(ED.cur.id);
@@ -20467,9 +20516,9 @@ function renderMapForm(f) {
     pn.appendChild(h("div", { class: "mph" }, [h("span", { class: "spn" }, [String(i + 1)]), h("b", {}, ["這個地點的設定"])]));
     var nm = h("input", { class: "in", value: s.label || "", maxlength: "20", "aria-label": "地點名稱" });
     nm.oninput = function () { s.label = nm.value; touched(true); };
-    var ic = h("input", { class: "in", value: s.ico || "", maxlength: "8", "aria-label": "圖示（一個表情符號）", style: "width:5.5em;text-align:center" });
+    var ic = h("input", { class: "in", value: _yzIcoIs_(s.ico) ? "" : s.ico || "", maxlength: "8", "aria-label": "圖示（一個表情符號）", style: "width:5.5em;text-align:center" });
     ic.oninput = function () { s.ico = ic.value.replace(/\s/g, ""); touched(true); };
-    var picks = h("div", { class: "icopick" }, ICONS.map(function (e) { return h("button", { type: "button", title: "用 " + e, onclick: function () { s.ico = e; ic.value = e; touched(true); } }, [e]); }).concat([h("button", { type: "button", title: "不要圖示", onclick: function () { s.ico = ""; ic.value = ""; touched(true); } }, ["無"])]));
+    var picks = h("div", { class: "icopick" }, ICONS.map(function (e) { return h("button", { type: "button", title: _yzIcoIs_(e) ? "設計小圖" : "用 " + e, onclick: function () { s.ico = e; ic.value = _yzIcoIs_(e) ? "" : e; touched(true); } }, [e]); }).concat([h("button", { type: "button", title: "不要圖示", onclick: function () { s.ico = ""; ic.value = ""; touched(true); } }, ["無"])]));
     pn.appendChild(h("div", { class: "mgrid" }, [
       h("div", {}, [lbl("", "名稱（標籤上的字；4 個字最剛好）"), nm]),
       h("div", {}, [lbl("", "圖示（標籤前面的小符號，可以不放）"), h("div", { style: "display:flex;gap:6px;align-items:center;flex-wrap:wrap" }, [ic, picks])])
