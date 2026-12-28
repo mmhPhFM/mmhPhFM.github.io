@@ -2340,7 +2340,7 @@ function _yzRtToneKey_(c, ic) { c = YZ_RT_TONES.hasOwnProperty(c) ? c : "info"; 
 function _yzRtTone_(tone) {
   var m = /^([a-z]+)(?:-([a-z]+))?$/.exec(String(tone === null || tone === undefined ? "" : tone)), c = m && YZ_RT_TONES.hasOwnProperty(m[1]) ? m[1] : "info", T = YZ_RT_TONES[c];
   var ic = m && m[2] && YZ_RT_ICONS.hasOwnProperty(m[2]) ? m[2] : T.ic;
-  return { key: _yzRtToneKey_(c, ic), c: c, ic: ic, icon: YZ_RT_ICONS[ic], bg: T.bg, bd: T.bd, ink: T.ink, label: T.label, color: T.color };
+  return { key: _yzRtToneKey_(c, ic), c: c, ic: ic, icon: YZ_RT_ICONS[ic], bg: T.bg, bd: T.bg, ink: T.ink, label: T.label, color: T.color };
 }
 var YZ_RT_MARK_ORDER = ["yellow", "green", "blue", "pink", "orange", "purple"];
 var YZ_RT_MARKS = {
@@ -3388,6 +3388,19 @@ function _yzDrawLines_(d) {
   _yzDrawNotes_(d).forEach(function (s) { _yzRtPlainLines_(s.v).forEach(function (ln, j) { out.push((j ? "　" : "【說明】") + ln); }); });
   _yzDrawTags_(d).forEach(function (x) { out.push("【圖上的字】" + String(x.v).replace(/\s+/g, " ").trim()); });
   return out;
+}
+function _yzBoxOf_(b) {
+  var d = b && b.t === "img" && b.draw, s = d && !d.bg && !(d.l || []).length && !(d.p || []).length && (d.s || []).length === 1 ? d.s[0] : null, T = s && s.k === "tbl" ? s.tb : null, o = [];
+  if (!T || T.bw !== 0 || T.nc !== 1 || (T.fs && T.fs !== 16) || Math.abs((+s.w || 0) - 720) > 2 || b.cap) return null;
+  for (var i = 0; i < T.nr; i++) {
+    var c = (T.c || {})[i + ",0"];
+    if (!c || !c.t || c.bg || c.b || (c.fs && c.fs !== 16)) return null;
+    var ls = String(c.t).split("\n");
+    if (!ls.every(function (x) { return /^[ 　\t]*(?:\[al=[clrj]\] ?)?\[box(?:=[A-Za-z0-9_-]+)?\]/.test(x); })) return null;
+    o = o.concat(c.al === "c" || c.al === "r" ? ls.map(function (x) { return /\[al=/.test(x) ? x : x.replace(/^([ 　\t]*)/, "$1[al=" + c.al + "]"); }) : ls);
+  }
+  var r = Object.assign({}, b, { t: "text", v: o.join("\n") }); delete r.draw;
+  return r;
 }
 function _yzDrawImage_(b, act) {
   var L = b && b.draw && b.draw.line && b.draw.line.url ? b.draw.line : null;
@@ -4522,7 +4535,7 @@ function _yzContentBubbles_(ch, ti, blocks, note, o) {
   var pendBrk = false, hidN = 0;
   blocks.forEach(function (b, i) {
     if (_yzOnlyHide_(b, "line")) { hidN++; if (b.brk && i > 0) pendBrk = true; return; }
-    b = Object.assign({}, b, { i: i });
+    b = Object.assign({}, _yzBoxOf_(b) || b, { i: i });
     if (pendBrk) { b.brk = true; pendBrk = false; }
     if (cur().closed) segs.push({ nodes: [] });
     if (b.brk && i > 0 && cur().nodes && cur().nodes.length) segs.push({ nodes: [] });
@@ -4750,6 +4763,7 @@ function _yzUnits_(t, ch) {
   var u = [{ k: "name", v: String(t.name || ""), b: -1 }];
   (t.blocks || []).forEach(function (b, i) {
     if (!b || _yzOnlyHide_(b, ch)) return;
+    b = _yzBoxOf_(b) || b;
     if (b.t === "text") {
       _yzRtPlainLines_(b.v).forEach(function (ln) { u.push({ k: "text", v: ln, b: i }); });
       _yzTextPics_(b).forEach(function (p) { if (String(p.cap || "").trim()) u.push({ k: "img", v: String(p.cap).trim(), b: i }); _yzOcrUnits_(u, p, i); });
@@ -7920,6 +7934,7 @@ function xlOpen(u) {
   try { window.open(u, "_blank", "popup=yes,noopener,noreferrer,width=" + w + ",height=" + hh + ",left=" + left + ",top=" + top); return true; } catch (e) { return false; }
 }
 function lyDeco(el, b, L) {
+  b = _yzBoxOf_(b) || b;
   if (L.fs !== 100) { el.style.fontSize = (L.fs / 100).toFixed(2) + "em"; el.classList.add("lyfs"); }
   if (b.t === "img" || b.t === "anim") { if (L.w < 100) { el.style.width = L.w + "%"; el.style.marginLeft = el.style.marginRight = "auto"; el.classList.add("lyw"); } if (b.t === "img" && b.draw) lyTz(el, L); else lyGz(el, L); return; }
   if (b.t === "link" && el.querySelector(".xemb")) { lyGz(el, L); return; }
@@ -7971,7 +7986,7 @@ function pbGzOk(el) {
   var b = el && el._pbB;
   if (!b || b.mgh || !bk62Sz() || (el._pbI || {}).hid || el.classList.contains("lyhd-mk")) return false;
   if (PBV.dev === "ms" && PBV.ov) return !$(".msx-e", el);
-  if (b.t === "img" && b.draw) return false;
+  if (b.t === "img" && b.draw && !_yzBoxOf_(b)) return false;
   return !(b.t === "table" && tzFigOf(el));
 }
 function lyGz(el, L) {
@@ -8015,7 +8030,7 @@ function webArticle(ch, t, o) {
     if (b.t === "text") { el = webText(b.v, o.hl, { go: goFn, onTitle: o.onTitle, onChapter: o.onChapter, pics: b.pics, tbls: b.tbls, onImg: o.onImg, still: o.still }); if (RT_LH[b.lh]) el.style.lineHeight = RT_LH[b.lh]; }
     else if (b.t === "ladder") el = webLadder(b, o.hl, o);
     else if (b.t === "table") { el = webTable(b, o.hl, { onImg: o.onImg, still: o.still }); alBox(el.tagName === "TABLE" ? el : el.querySelector("table"), b.al); }
-    else if (b.t === "img" && b.draw) el = webDraw(b, o);
+    else if (b.t === "img" && b.draw) { var bx = _yzBoxOf_(b); el = bx ? webText(bx.v, o.hl, { go: goFn, onTitle: o.onTitle, onChapter: o.onChapter, onImg: o.onImg, still: o.still }) : webDraw(b, o); }
     else if (b.t === "img" && b.url) { el = _yzImgGroup_(b) ? webFigs(b, o) : webFig(b, o); if (!_yzImgGroup_(b) && !(b.sd === "l" || b.sd === "r")) alBox(el, b.al); }
     else if (b.t === "anim") el = webAnim(b, o);
     else if (b.t === "drug") el = webDrugs(b, o);
@@ -15514,10 +15529,10 @@ var RTE_BAR = [
     { id: "ol-pick", h: "▾", tip: "選編號的樣式：1.　1、　（1）　①　一、　（一）　壹、　甲、　（甲）　A.　（A）　a.　（a）　I.　i.（第 39 批）", pop: "ol" },
     { id: "todo", h: "☐ 核對清單", tip: "核對清單：☐ 沒做、☑ 做了（讀的人在 LINE 上不能勾，只是看）。再按一次＝取消", a: ["list", "todo"] },
     { id: "q", h: "❝ 引用", tip: "引用（左邊一條線）。再按一次＝變回文字", a: ["kind", "q"] },
-    { id: "box-info", h: "💡", tip: "標註：提示（藍）。連續好幾行會合成一個框，一行一列、中間一條線（LINE、網頁一樣）。再按一次＝變回文字", a: ["kind", "box", "info"] },
-    { id: "box-warn", h: "⚠️", tip: "標註：注意（黃）。連續好幾行會合成一個框，一行一列、中間一條線（LINE、網頁一樣）。再按一次＝變回文字", a: ["kind", "box", "warn"] },
-    { id: "box-bad", h: "⛔", tip: "標註：警告（紅）。連續好幾行會合成一個框，一行一列、中間一條線（LINE、網頁一樣）。再按一次＝變回文字", a: ["kind", "box", "bad"] },
-    { id: "box-ok", h: "✅", tip: "標註：完成（綠）。連續好幾行會合成一個框，一行一列、中間一條線（LINE、網頁一樣）。再按一次＝變回文字", a: ["kind", "box", "ok"] },
+    { id: "box-info", h: "💡", tip: "標註：提示（藍）。在內文裡按：選到的幾行做成一張繪圖（一行一格），點它就能改字、加列、換底色；在繪圖、表格的格子裡按：那一格裡加提示框", a: ["kind", "box", "info"] },
+    { id: "box-warn", h: "⚠️", tip: "標註：注意（黃）。在內文裡按：選到的幾行做成一張繪圖（一行一格），點它就能改字、加列、換底色；在繪圖、表格的格子裡按：那一格裡加提示框", a: ["kind", "box", "warn"] },
+    { id: "box-bad", h: "⛔", tip: "標註：警告（紅）。在內文裡按：選到的幾行做成一張繪圖（一行一格），點它就能改字、加列、換底色；在繪圖、表格的格子裡按：那一格裡加提示框", a: ["kind", "box", "bad"] },
+    { id: "box-ok", h: "✅", tip: "標註：完成（綠）。在內文裡按：選到的幾行做成一張繪圖（一行一格），點它就能改字、加列、換底色；在繪圖、表格的格子裡按：那一格裡加提示框", a: ["kind", "box", "ok"] },
     { id: "box-pick", h: "🎨▾", tip: "標註框：選顏色（藍、黃、紅、綠、紫、灰）和符號（也可以不要符號）。游標在框裡＝改整個框（第 39 批）", pop: "box" },
     { id: "hr", h: "— 分隔線", tip: "在這一行後面放一條分隔線", a: ["line", "hr"] },
     { id: "go", h: "🔗 連結（標題／整章）", tip: "在這一行後面放一個連結，連到手冊裡另一個標題或整章（LINE 上是一個可以點的按鈕列；對方那一頁也會自動連回來）", a: ["line", "go"] },
@@ -15539,13 +15554,18 @@ var RTE_BAR = [
     { id: "raw", h: "&lt;/&gt; 標記", tip: "看／改原始標記（LINE 裡改字看到的就是這個）", a: ["raw"] }
   ] }
 ];
-function rteClosePop() { if (RTE.pop) { RTE.pop.el.remove(); RTE.pop = null; } }
-function rteReopenBox(anchor) { rteClosePop(); setTimeout(function () { rteOpenPop(anchor, "box"); }, 0); }
+function rteClosePop(keep) {
+  if (RTE.pop) { RTE.pop.el.remove(); RTE.pop = null; }
+  if (RTE.bxp && keep !== 1) { var c = RTE.bxp; RTE.bxp = null; edBoxNow(c); }
+}
+function rteReopenBox(anchor) { rteClosePop(1); setTimeout(function () { rteOpenPop(anchor, "box"); }, 0); }
 function rteReopenPop(anchor, kind) { rteClosePop(); setTimeout(function () { rteOpenPop(anchor, kind); }, 0); }
 function rteDo(a, arg2, arg3) {
   var c = RTE.cur; if (!c) { toast("先點一下要改的那一段文字"); return; }
   var f = c.cmd[a];
   if (f) f(arg2, arg3);
+  if (a === "box") RTE.bxp = c;
+  else if (a === "kind" && arg2 === "box") edBoxNow(c);
 }
 function rteExec(a) {
   var name = a[0];
@@ -17300,6 +17320,7 @@ function msvTable(t, K) {
   return { k: K("T", JSON.stringify(rows)), t: "raw", h: hh, html: html };
 }
 function msvBlock(b, K) {
+  b = _yzBoxOf_(b) || b;
   var out = [], put = function (u) { if (u) out.push(u); };
   if (b.t === "text") {
     _yzParseLines_(b.v || "").forEach(function (L) {
@@ -17814,7 +17835,7 @@ function renderToolbar() {
     b.onclick = function () { addBlock(x[0]); };
     tb.appendChild(b);
   });
-  if (ED.mode !== "qz") { var oldN = edTblScanOld().n; if (oldN) { var t2d = btn("▦→✏️ 舊表格轉繪圖（" + oldN + "）", edTblToDraw, "sm"); t2d.title = "把用「＋表格」做的舊表格，全部轉成繪圖裡的表格（先轉給你看，按「儲存」才算數）"; tb.appendChild(t2d); } }
+  if (ED.mode !== "qz") { var oldN = edTblScanOld().n; if (oldN) { var t2d = btn("▦→✏️ 舊表格、提示框轉繪圖（" + oldN + "）", edTblToDraw, "sm"); t2d.title = "把用「＋表格」做的舊表格、文字裡的提示框（💡⚠️⛔✅），全部轉成繪圖裡的表格（先轉給你看，按「儲存」才算數）"; tb.appendChild(t2d); } }
   if (ED.mode !== "qz" && ED_CLIP) {
     var pb2 = h("button", { class: "btn sm addb pstb", type: "button", title: isT ? "把複製的「" + ED_CLIP.what + "」放在你點選的那一塊後面（沒點選就放最後面）" : "先在左邊選一個標題" }, ["📌 貼上整塊（" + ED_CLIP.blocks.length + "）"]);
     if (!isT) pb2.disabled = true;
@@ -18553,6 +18574,69 @@ function edTblSplitAll(b, ids) {
   if (b.nms) out.forEach(function (x) { x.nms = 1; });
   return out;
 }
+function edBoxParts(v) {
+  var out = [], cur = null;
+  String(v || "").split("\n").forEach(function (ln) {
+    var L = _yzRtParseLine_(ln), tx = L.k === "box" ? _yzRtSerRuns_(L.runs || []) : "";
+    if (L.k !== "box" || tx.length > 1400) { if (!cur || cur.box) { cur = { ls: [] }; out.push(cur); } cur.ls.push(ln); return; }
+    if (!cur || !cur.box || cur.tone !== L.tone || cur.lv !== (L.lv || 0) || cur.rows.length >= 50) { cur = { box: 1, tone: L.tone, lv: L.lv || 0, rows: [] }; out.push(cur); }
+    cur.rows.push({ t: tx, al: L.al || "" });
+  });
+  return out;
+}
+function edBoxCount(b) { return b && b.t === "text" && /\[box/.test(String(b.v || "")) ? edBoxParts(b.v).filter(function (g) { return g.box; }).length : 0; }
+function edBoxBlk(g, b) {
+  var cells = [], cur = "";
+  g.rows.forEach(function (r) {
+    var ln = new Array(g.lv + 1).join("　") + (r.al ? "[al=" + r.al + "]" : "") + "[box=" + g.tone + "] " + r.t;
+    if (cur && (cur + "\n" + ln).length > 1450) { cells.push(cur); cur = ln; } else cur = cur ? cur + "\n" + ln : ln;
+  });
+  cells.push(cur);
+  var T = { nr: cells.length, nc: 1, cw: [720], rh: [], c: {}, bw: 0, bd: "#1F2328", fs: 16 }, H = 0;
+  cells.forEach(function (t, i) { T.c[i + ",0"] = { t: t, al: "l" }; var x = edBoxHt(t); T.rh.push(x); H += x; });
+  var x = { t: "img", url: "", fid: "", cap: "", ar: "760:" + (H + 40), draw: { v: 1, W: 760, H: H + 40, s: [{ id: "s1", k: "tbl", x: 20, y: 20, w: 720, h: H, v: drTblText(T), tb: T }], l: [], p: [] } };
+  if (b.ind !== undefined) x.ind = b.ind;
+  return x;
+}
+function edBoxHt(t) {
+  var T = { nr: 1, nc: 1, cw: [720], rh: [20], c: { "0,0": { t: t, al: "l" } }, bw: 0, bd: "#1F2328", fs: 16 };
+  var d = h("div", { style: "position:absolute;left:-9999px;top:0;width:720px;visibility:hidden" }); d.innerHTML = drTblHtml(T, 720, 20);
+  document.body.appendChild(d); var n = d.firstChild ? Math.ceil(d.firstChild.getBoundingClientRect().height) : 0; d.remove();
+  return Math.max(34, n + 2);
+}
+function edBoxSplitAll(b) {
+  if (!edBoxCount(b)) return null;
+  var out = [], n = 0;
+  edBoxParts(b.v).forEach(function (g) {
+    if (g.box) { out.push(edBoxBlk(g, b)); n++; return; }
+    var v = g.ls.join("\n").replace(/^(?:[ 　\t]*\n)+|(?:\n[ 　\t]*)+$/g, "");
+    if (!v.trim()) return;
+    var o = { t: "text", v: v };
+    ["lh", "ind"].forEach(function (k) { if (b[k] !== undefined) o[k] = b[k]; });
+    ["ly", "pics", "tbls"].forEach(function (k) { if (b[k]) o[k] = JSON.parse(JSON.stringify(b[k])); });
+    out.push(o);
+  });
+  if (b.brk) out[0].brk = true;
+  if (b.pb) out[0].pb = true;
+  if (b.kp) out.forEach(function (x) { x.kp = true; });
+  if (b.only) out.forEach(function (x) { x.only = b.only; });
+  if (b.nms) out.forEach(function (x) { x.nms = 1; });
+  return { out: out, n: n };
+}
+function edBoxNow(c) {
+  if (!ED || !ED.cur || ED.cur.kind !== "title" || ED.mode === "qz" || !tb52Ok() || !drBackOk()) return;
+  var el = c && c.el, bk = el && el.closest ? el.closest("#edc2 .blk") : null;
+  if (!bk || el.closest(".dtb,.dtb-area,.tbe2,.modal")) return;
+  var t = edTitle(ED.cur.id), bi = +bk.getAttribute("data-i"), b = t && t.blocks[bi];
+  if (!b || b.t !== "text") return;
+  if (typeof c.value === "function") b.v = c.value();
+  var sp = edBoxSplitAll(b); if (!sp) return;
+  Array.prototype.splice.apply(t.blocks, [bi, 1].concat(sp.out));
+  var at = bi; sp.out.some(function (x, i) { if (x.draw) { at = bi + i; return true; } return false; });
+  ED.ab = at; renderForm(); changed(); setTimeout(function () { if (ED) renderToolbar(); }, 400);
+  var e2 = $("#edc2 .blk[data-i='" + at + "']"); if (e2 && !window.__SHOT) e2.scrollIntoView({ block: "center" });
+  toast("提示框做成繪圖了：點表格就能改字、加列、換底色");
+}
 function edTblScanOld() {
   var r = { n: 0, big: [], at: [] };
   (ED.chapters || []).forEach(function (c, ci) {
@@ -18561,6 +18645,7 @@ function edTblScanOld() {
       (t.blocks || []).forEach(function (b) {
         var L = b.t === "table" ? [b] : edTblTextIds(b).map(function (id) { return b.tbls[id]; });
         L.forEach(function (TB) { if (edTblTooBig(TB)) r.big.push(nm); else { r.n++; if (r.at.indexOf(nm) < 0) r.at.push(nm); } });
+        var bn = edBoxCount(b); if (bn) { r.n += bn; if (r.at.indexOf(nm) < 0) r.at.push(nm); }
       });
     });
   });
@@ -18574,24 +18659,24 @@ function edTblToDrawGo() {
       (t.blocks || []).forEach(function (b) {
         if (b.t === "table" && !edTblTooBig(b)) { nb.push(edTblDrawBlk(b)); hit++; return; }
         var ids = edTblTextIds(b).filter(function (id) { return !edTblTooBig(b.tbls[id]); });
-        if (ids.length) { var sp = edTblSplitAll(b, ids); if (sp) { nb = nb.concat(sp); hit += ids.length; return; } }
-        nb.push(b);
+        var ps = [b], sp = ids.length ? edTblSplitAll(b, ids) : null; if (sp) { ps = sp; hit += ids.length; }
+        ps.forEach(function (p) { var bs = edBoxSplitAll(p); if (bs) { nb = nb.concat(bs.out); hit += bs.n; } else nb.push(p); });
       });
       if (hit) { t.blocks = nb; n += hit; done.push(nm + "（" + hit + " 張）"); }
     });
   });
-  if (!n) { toast("沒有舊的表格要轉"); return; }
+  if (!n) { toast("沒有舊的表格、提示框要轉"); return; }
   clearTimeout(AS.t); AS.t = null; AS.pause = "tbl";
   renderToolbar(); renderForm(); changed();
-  modal({ title: "▦ 轉好了 " + n + " 張（還沒存）", lines: ["轉好的地方：", done.join("、"), "請到這些標題看一看：表格現在是「繪圖」，要改就按那一塊的編輯繪圖，再點表格。", "可以的話按上面的「儲存」（存的時候會順便把表格畫成圖片給 LINE 用）；不要的話按「放棄修改」，就會回到原本的樣子。"], buttons: [{ label: "知道了", cls: "sm pri" }] });
+  modal({ title: "▦ 轉好了 " + n + " 個（還沒存）", lines: ["轉好的地方：", done.join("、"), "請到這些標題看一看：表格現在是「繪圖」，要改就按那一塊的編輯繪圖，再點表格。", "可以的話按上面的「儲存」（存的時候會順便把表格畫成圖片給 LINE 用）；不要的話按「放棄修改」，就會回到原本的樣子。"], buttons: [{ label: "知道了", cls: "sm pri" }] });
 }
 function edTblToDraw() {
   var L = edTblScanOld();
   if (!L.n) { toast(L.big.length ? "剩下的表格太大（超過 60 列、20 欄或一格超過 1500 字），不能轉" : "沒有舊的表格要轉"); return; }
-  var ln = ["找到 " + L.n + " 張用「＋表格」「＋框」做的舊表格／框：", L.at.join("、")];
+  var ln = ["找到 " + L.n + " 個舊表格、框、提示框（💡⚠️⛔✅）：", L.at.join("、")];
   if (L.big.length) ln.push("另外 " + L.big.length + " 張太大不能轉（照舊留著）：" + L.big.join("、"));
   ln.push("按「開始轉」只會在畫面上轉好給你看，自動存檔先暫停；看過可以再按「儲存」，不要就按「放棄修改」。", "「＋框」（一格的框）也會一起轉成繪圖表格（一欄、整欄寬）。");
-  modal({ title: "▦ 舊表格轉成繪圖表格", lines: ln, buttons: [{ label: "開始轉", cls: "sm pri", fn: edTblToDrawGo }, { label: "先不要", cls: "sm" }] });
+  modal({ title: "▦ 舊表格、提示框轉成繪圖表格", lines: ln, buttons: [{ label: "開始轉", cls: "sm pri", fn: edTblToDrawGo }, { label: "先不要", cls: "sm" }] });
 }
 function edTblSplit(t, b, id) {
   var bi = t.blocks.indexOf(b), TB = b.tbls && b.tbls[id];
@@ -22277,7 +22362,7 @@ function drHash(d) { return drFnv(drSig(d)); }
 function drHash2(d) { var s = drSig2(d); return s ? drFnv(s) : ""; }
 function drBackOk() { var m = /v(\d+)\.(\d+)/.exec(BACKV || ""); return !m || +m[1] > 12 || (+m[1] === 12 && +m[2] >= 7); }
 function drBack51() { return typeof bk51Ok !== "function" || bk51Ok(); }
-function drDirty(b) { return !!(b && b.draw) && (!b.url || b.draw.h !== drHash(b.draw) || (b.draw.h2 || "") !== drHash2(b.draw)); }
+function drDirty(b) { return !!(b && b.draw) && !_yzBoxOf_(b) && (!b.url || b.draw.h !== drHash(b.draw) || (b.draw.h2 || "") !== drHash2(b.draw)); }
 function drFit(d) {
   var W = 0, H = 0;
   (d.s || []).forEach(function (s) { W = Math.max(W, s.x + s.w); H = Math.max(H, s.y + s.h); });
@@ -26194,6 +26279,7 @@ function exTitleUnits(hb, c, t, tl, kids) {
   H.glue = true;
   (t.blocks || []).forEach(function (b) {
     if (!b) return;
+    b = _yzBoxOf_(b) || b;
     var bi = _yzBlockInd_(b) * EX_IND;
     if (b.t === "text") exTextUnits(out, tname, b, hb, c.id, bi, tl);
     else if (b.t === "ladder") exLadderUnits(out, tname, b, bi);
