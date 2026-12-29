@@ -8266,7 +8266,7 @@ function panoOk(cat) { return !!(cat && cat.img && cat.fid && cat.p3d !== false 
 function webCatalogPano(parent, cat, hb, o) {
   o = o || {};
   if (!panoOk(cat) || !o.img) return null;
-  var spots = _yzMapSpots_(cat).slice(0, YZ_MAP_MAX).map(function (s) { var inf = _yzMapToInfo_(s.to, hb); return Object.assign({}, s, { sub: inf.ok ? inf.name : "" }); });
+  var spots = _yzMapSpots_(cat).slice(0, YZ_MAP_MAX).map(function (s) { var inf = _yzMapToInfo_(s.to, hb); var so = Object.assign({}, s, { sub: inf.ok ? inf.name : "" }); if (_yzIcoIs_(s.ico)) Object.defineProperty(so, "ico", { enumerable: true, get: function () { return icoTx(s.ico); } }); return so; });
   var wrap = h("div", { class: "panowrap" + (o.float ? " full" : "") }), box = h("div", { class: "pano" });
   if (o.width) wrap.style.maxWidth = o.width + "px";
   wrap.appendChild(box); parent.appendChild(wrap);
