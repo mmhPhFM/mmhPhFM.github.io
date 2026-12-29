@@ -8008,7 +8008,9 @@ function lyGz(el, L) {
   el.classList.toggle("lysp", sp);
   S("width", !sp && tw < 100 ? tw + "%" : "");
   S("margin-left", tx > 0 ? tx + "%" : "");
-  S("height", th ? "calc((var(--fh, 600px) - 28px) * " + (th / 100).toFixed(3) + ")" : "");
+  var hv = th ? "calc((var(--fh, 600px) - 28px) * " + (th / 100).toFixed(3) + ")" : "";
+  S("height", sp ? hv : "");
+  S("max-height", sp ? "" : hv);
   S("overflow-y", th ? "auto" : "");
   S("box-sizing", on ? "border-box" : "");
   S("position", sp ? "relative" : "");
@@ -22241,7 +22243,7 @@ function pbDragMove(e) {
     if (D.sp) { tw = 100; tx = 0; }
     D.z = { tw: tw, tx: tx, th: th, tf: Z0.tf, tsp: D.sp ? 1 : 0 };
     if (PBV.dev === "ms") msxTz(D, { tw: tw, tx: tx, th: th, tsp: 0 }); else lyTzAny(D.el, { tw: tw, tx: tx, th: th, tf: Z0.tf, tsp: 0 });
-    D.tip.textContent = (D.sp ? "↔ 跨兩頁（放開：左右兩頁）" : "寬 " + tw + "%" + (D.spOk && tw === 100 && we ? "（再往外拉到隔壁頁＝跨兩頁）" : "")) + "、高 " + (th ? th + "% 頁" : "自動");
+    D.tip.textContent = (D.sp ? "↔ 跨兩頁（放開：左右兩頁）" : "寬 " + tw + "%" + (D.spOk && tw === 100 && we ? "（再往外拉到隔壁頁＝跨兩頁）" : "")) + "、高 " + (th ? th + "% 頁" : "自動") + (th && !D.sp && PBV.dev !== "ms" && !tzFigOf(D.el) && D.el.offsetHeight + 6 < D.ph * th / 100 ? "（內容比較短，自動貼緊）" : "");
     var vb3 = PBV.doc.querySelector(".rbk-vp"), vr3 = vb3 ? vb3.getBoundingClientRect() : null, tw3 = D.tip.offsetWidth || 0, tx3 = px + 12;
     if (vr3 && tx3 + tw3 > vr3.right - fr.left - 6) tx3 = Math.max(vr3.left - fr.left + 6, px - tw3 - 12);
     D.tip.style.left = Math.round(tx3) + "px"; D.tip.style.top = Math.round(py + 12) + "px";
