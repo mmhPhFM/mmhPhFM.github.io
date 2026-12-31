@@ -6377,7 +6377,7 @@ var EDUP = { busy: false, to: "", tid: "" };
 function goEdit(to) {
   if (EDUP.busy || IS_DEV || !ME || !ME.cd) return;
   EDUP.busy = true; toast("打開編輯…");
-  var fail = function (t) { EDUP.busy = false; EDUP.to = ""; toast("❌ " + t); };
+  var fail = function (t) { EDUP.busy = false; EDUP.to = EDUP.tid = ""; toast("❌ " + t); };
   call("hbDevUp", [], { ms: 60000 }).then(function (x) {
     if (x && x.st === "lock") { EDUP.busy = false; logout("expired"); return; }
     if (!x || !TRE.test(String(x.t || "")) || x.st !== "dev") { fail(String(x && x.err || "沒有打開，再按一次").slice(0, 120)); return; }
@@ -8374,7 +8374,7 @@ function drawTitlePage(col, c, t) {
     i > 0 ? h("button", { class: "pbtn nav", type: "button", onclick: function () { openTitle(ts[i - 1].id); } }, ["‹ " + ts[i - 1].name]) : h("span"),
     i < ts.length - 1 ? h("button", { class: "pbtn nav", type: "button", onclick: function () { openTitle(ts[i + 1].id); } }, [ts[i + 1].name + " ›"]) : h("span")
   ]));
-  if (IS_DEV) col.appendChild(h("div", { class: "pgnav c" }, [h("button", { class: "pbtn nav", type: "button", onclick: function () { gotoEdit(t.id); } }, ["✏️ 在編輯器打開這個標題"])]));
+  if (IS_DEV || ME.cd) col.appendChild(h("div", { class: "pgnav c" }, [h("button", { class: "pbtn nav", type: "button", onclick: function () { if (IS_DEV) { gotoEdit(t.id); return; } EDUP.tid = t.id; goEdit("edit"); } }, ["✏️ 在編輯器打開這個標題"])]));
 }
 function drawHome(col) {
   WV.cid = null; WV.tid = null;
@@ -8449,8 +8449,8 @@ function drawHomeFull(root) {
   stage.addEventListener("scroll", function () { if (stage.scrollLeft || stage.scrollTop) { stage.scrollLeft = 0; stage.scrollTop = 0; } });
   stage.appendChild(h("div", { class: "hme" }, [
     h("div", { class: "hwho" }, [who ? h("b", lgAttr({}), [who]) : null, h("span", { class: "idle" }, [""]), h("span", { class: "idle short", "aria-hidden": "true" }, [""])]),
-    IS_DEV ? btn("✏️ 編輯", function () { showTab("edit"); }, "sm hbtn") : null,
-    IS_DEV ? h("button", { class: "btn sm hbtn", type: "button", onclick: function () { showTab("admin"); } }, ["👥 管理", abDot()]) : null,
+    IS_DEV || ME.cd ? btn("✏️ 編輯", function () { showTab("edit"); }, "sm hbtn") : null,
+    IS_DEV || ME.cd ? h("button", { class: "btn sm hbtn", type: "button", onclick: function () { showTab("admin"); } }, ["👥 管理", abDot()]) : null,
     pkHdr("sm hbtn pkhd"),
     btn("登出", function () { logout("out"); }, "sm hbtn")
   ]));
