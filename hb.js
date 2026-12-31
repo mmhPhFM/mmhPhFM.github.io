@@ -6336,14 +6336,15 @@ function scrLoginPc(why, r) {
   var emp = h("input", { class: "in", maxlength: "20", autocomplete: "off", autocapitalize: "characters", spellcheck: "false", placeholder: "例：E10107", "aria-label": "員工編號", "aria-required": "true", value: PC.e || "" });
   var nm = h("input", { class: "in", maxlength: "20", autocomplete: "off", spellcheck: "false", placeholder: "例：王小明", "aria-label": "姓名", "aria-required": "true", value: PC.n || "" });
   if (typeof QC !== "undefined" && QC.empKeys) QC.empKeys(emp, { title: "⌨ 員工編號：", next: nm, nextLabel: "下一格（姓名）" });
-  var go = h("button", { class: "btn pri lggo", type: "button", id: "pcgo" }, ["登入"]);
+  var go = h("button", { class: "btn pri", type: "button", id: "pcgo" }, ["進入藥戰手冊"]);
   pcRemDrop();
   var m = h("div", { class: "scr-m lgm", role: "status", "aria-live": "polite" });
-  var step1 = h("div", { class: "pcbox", id: "pcstep1" }, [
-    h("div", { class: "scr-form" }, [h("label", {}, [h("span", {}, ["員工編號"]), emp]), h("label", {}, [h("span", {}, ["姓名"]), nm])]),
+  var step1 = h("div", { id: "pcstep1" }, [
+    h("div", { class: "scr-form" }, [h("label", {}, [h("span", {}, ["員工編號（必填）"]), emp]), h("label", {}, [h("span", {}, ["姓名（必填）"]), nm])]),
     h("div", { class: "scr-b" }, [go]), m]);
-  var box = screen([logo(), h("h2", {}, ["🔐 登入藥戰手冊"]),
+  var box = screen([logo(), h("h2", {}, ["打員工編號＋姓名"]),
     lines.length ? h("div", { class: "scr-p" }, lines.map(function (l) { return h("p", {}, [l]); })) : null,
+    h("div", { class: "scr-p" }, [h("p", {}, ["請輸入【員工編號(第一個字母大寫)】和【姓名】"])]),
     step1, h("p", { class: "lgfine" }, ["名單裡的人才能看。內部資料，請勿外傳。"]),
     KEEP_ED || (typeof KEEP_QE !== "undefined" && KEEP_QE) ? h("p", { class: "lockkeep" }, ["✏️ 你有還沒儲存的修改：登入以後按「✏️ 編輯」會接著編輯（還沒存進去）。"]) : null], "lgscr pcscr");
   var focus = function (el) { try { el.focus(); } catch (e) {  } };
@@ -6365,7 +6366,7 @@ function scrLoginPc(why, r) {
       if (x && x.st && !x.err) { onBoot(x); return; }
       m.textContent = (x && x.wait ? "⏳ " : "❌ ") + String(x && x.err || "沒登入成功，再試一次").slice(0, 260);
       if (x && x.field) focus(x.field === "name" ? nm : emp);
-    }, function (er) { clearTimeout(slow); PC.busy = false; go.disabled = false; if (alive()) m.textContent = /等太久/.test(String(er && er.message)) ? "❌ 等太久沒有回應，再按一次「登入」。" : "❌ 連不上後端，網路好了再試一次"; });
+    }, function (er) { clearTimeout(slow); PC.busy = false; go.disabled = false; if (alive()) m.textContent = /等太久/.test(String(er && er.message)) ? "❌ 等太久沒有回應，再按一次「進入藥戰手冊」。" : "❌ 連不上後端，網路好了再試一次"; });
   };
   go.onclick = submit;
   [emp, nm].forEach(function (inp) { inp.onkeydown = function (ev) { if (ev.key === "Enter") submit(); }; });
