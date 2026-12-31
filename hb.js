@@ -25020,7 +25020,7 @@ var ST_TXT = { ok: ["ok", "已核可"], wait: ["wait", "等審核"], no: ["no", 
 // 規則（使用者說的）：看藥戰手冊一定要從 LINE 進去（同事之間分享、加入），所以這裡不放「加入」的 QR。
 // 📥 下載：現在看到的人（有篩選、搜尋的話只下載那些人），只有員工編號、姓名兩欄；Excel 的檔案資訊、PDF 的浮水印寫誰下載的、時間。
 var PP = { f: "all", q: "" };
-var PP_ST = { dev: ["dev", "👑 開發者"], ok: ["ok", "✅ 已核可"], wait: ["wait", "⏳ 等審核"], no: ["gray", "已拒絕"], off: ["gray", "已撤銷"], none: ["none", "— 還沒申請"] };
+var PP_ST = { dev: ["dev", "👑 開發者"], ok: ["ok", "✅ 已核可"], wait: ["wait", "⏳ 等審核"], no: ["gray", "已拒絕"], off: ["gray", "已撤銷"], none: ["ok", "✅ 在名單上"] };
 function ppRows() {
   var us = AD.users || [], rs = (AD.rs && AD.rs.rows) || [], map = {}, out = [];
   rs.forEach(function (r) { var k = rsKey(rsEmp(r[0]) || String(r[0] || "")); if (!k || map[k]) return; map[k] = { emp: String(r[0] || ""), name: String(r[1] || ""), memo: r[2] || "", r: r, u: null }; out.push(map[k]); });
@@ -25050,7 +25050,7 @@ function drawUsers() {
   var q = h("input", { class: "in ppq", id: "ppq", type: "search", placeholder: "🔍 搜尋員工編號或姓名", value: PP.q, "aria-label": "搜尋員工編號或姓名" });
   q.oninput = function () { PP.q = q.value; paint(); };
   var chips = h("div", { class: "ppchips", role: "tablist" });
-  [["all", "全部"], ["ok", "已核可"], ["wait", "等審核"], ["none", "還沒申請"], ["dev", "開發者"]].forEach(function (c) {
+  [["all", "全部"], ["ok", "已核可"], ["wait", "等審核"], ["none", "沒用 LINE 申請"], ["dev", "開發者"]].forEach(function (c) {
     chips.appendChild(h("button", { class: "ppchip" + (PP.f === c[0] ? " on" : ""), type: "button", role: "tab", "aria-selected": String(PP.f === c[0]), onclick: function () { PP.f = c[0]; drawUsers(); } }, [c[1] + " " + cnt(c[0])]));
   });
   var nMatch = (AD.users || []).filter(function (u) { return u.st === "wait" && u.ck === "ok"; }).length;
@@ -25090,6 +25090,7 @@ function ppRow(x) {
     else if (u.st === "ok") { acts.push(set("off", "撤銷")); var mb = btn("👑 設為開發者", function (e) { adDev(u, true, e.target); }, "sm addev"); if ((AD.devs || 0) >= (AD.dmax || 10)) { mb.disabled = true; mb.title = "開發者最多 " + (AD.dmax || 10) + " 位"; } acts.push(mb); }
     else acts.push(set("ok", "重新核可"));
   } else if (x.r) acts.push(btn("刪除", function (e) { rsDel(x.r, e.target); }, "sm bad rsdel"));
+  acts.push(btn("✏️ 修改", function () { ppEdit(x); }, "sm ppedit"));
   var st = PP_ST[x.st] || PP_ST.wait, nm = x.name || (u && u.lname) || "（沒填）";
   var sub = [];
   if (u && u.lname) sub.push("LINE：" + u.lname);
@@ -25100,6 +25101,43 @@ function ppRow(x) {
     h("div", { class: "ppnm" }, [h("b", {}, [nm]), sub.length ? h("small", {}, [sub.join("　")]) : null, u ? pkTag(u) : null, u ? adRmk(u) : null]),
     h("span", { class: "st " + st[0] }, [st[1]]),
     h("div", { class: "acts" }, acts)]);
+}
+function ppEdit(x) {
+  if (AD.busy) return;
+  var u = x.u, id = u ? u.uid : "", old = x.r ? x.r[0] : "", busy = false;
+  var inp = function (v, ph, n, lb) { return h("input", { class: "in", maxlength: String(n), autocomplete: "off", spellcheck: "false", placeholder: ph, "aria-label": lb, value: v || "" }); };
+  var emp = inp(x.emp, "例：E10107", 20, "員工編號"), nm = inp(x.name, "例：王小明", 20, "姓名"), memo = x.r ? inp(x.memo, "部門等，可以不填", 60, "備註") : null;
+  var m = h("div", { class: "scr-m", role: "status", "aria-live": "polite" }), close;
+  var done = function (r, t) { AD.users = r.users || AD.users; AD.devs = r.devs || AD.devs; AD.rsn = r.rs || AD.rsn; adCardsOf(r); drawUsers(); rsLoad(); toast(t); };
+  var save = btn("儲存", function () {
+    if (busy) return;
+    var e = rsEmp(emp.value), n = rsName(nm.value), mm = memo ? String(memo.value || "").replace(/\s+/g, " ").trim().slice(0, 60) : "";
+    if (!e || !/^[A-Z0-9-]{2,20}$/.test(e)) { m.textContent = "❌ 員工編號只能是英文字母、數字（2～20 個字）"; emp.focus(); return; }
+    if (!n) { m.textContent = "❌ 請打姓名（最多 20 個字）"; nm.focus(); return; }
+    if (e === rsEmp(x.emp) && n === x.name && (!memo || mm === String(x.memo || ""))) { close(); return; }
+    busy = true; save.disabled = true; m.textContent = "儲存中…";
+    call("hbUserEdit", [id, old, JSON.stringify([e, n, mm])]).then(function (r) {
+      busy = false; save.disabled = false;
+      if (r && r.err) { m.textContent = "❌ " + r.err; return; }
+      if (!adOk(r)) { close(); return; }
+      close(); done(r, "✅ 改好了：" + e + " " + n);
+    }, function (er) { busy = false; save.disabled = false; m.textContent = "❌ " + er.message; });
+  }, "sm pri ppsave");
+  var del = u && u.st === "dev" ? null : btn("🗑 從名單刪除", function () {
+    if (busy) return;
+    close();
+    modal({ title: "刪除「" + (x.name || x.emp || "這位") + "」？", lines: ["刪掉以後他就不能登入、看不到手冊；員工名單和核可名單都會拿掉。", "要再給他看，重新新增就好。"], buttons: [{ label: "不要", cls: "sm" }, { label: "刪除", cls: "sm bad ppdelok", fn: function () {
+      AD.busy = true;
+      call("hbUserEdit", [id, old, "", 1]).then(function (r) { AD.busy = false; if (!adOk(r)) return; done(r, "已從名單刪除"); }, function (er) { AD.busy = false; toast("❌ " + er.message); });
+    } }] });
+  }, "sm bad ppdel");
+  var row = function (t, el) { return h("label", {}, [h("span", {}, [t]), el]); };
+  close = modal({ title: "✏️ 修改名單", lines: [
+    h("div", { class: "scr-form" }, [row("員工編號", emp), row("姓名", nm), memo ? row("備註", memo) : null]),
+    h("span", { class: "hint" }, ["改完以後，他要用新的員工編號＋姓名登入。"]), m,
+    h("div", { class: "acts" }, [save, btn("不要", function () { close(); }, "sm"), del])], buttons: [] });
+  [emp, nm, memo].forEach(function (i) { if (i) i.onkeydown = function (ev) { if (ev.key === "Enter" && !ev.isComposing) save.click(); }; });
+  try { nm.focus(); } catch (e) {  }
 }
 function ppWho() { return ((ME && ME.name) || "開發者") + (ME && ME.emp ? " " + ME.emp : "") + "・" + ppNow() + "・內部資料勿外傳"; }
 function ppNow() { var d = new Date(), z = function (n) { return ("0" + n).slice(-2); }; return d.getFullYear() + "/" + z(d.getMonth() + 1) + "/" + z(d.getDate()) + " " + z(d.getHours()) + ":" + z(d.getMinutes()); }
@@ -25528,7 +25566,7 @@ function rsAdd(emp, nm, memo, m, el, force) {
 }
 function rsDel(r, el) {
   if (AD.busy) return;
-  modal({ title: "從員工名單刪掉 " + r[0] + " " + r[1] + "？", lines: ["只是從員工名單拿掉：已經核可的人不受影響（不會被撤銷）。", "之後用這個員工編號申請的同事，不會自動核可（交給你審核）。"], buttons: [{ label: "不要", cls: "sm" }, { label: "刪掉", cls: "sm bad", fn: function () {
+  modal({ title: "從員工名單刪掉 " + r[0] + " " + r[1] + "？", lines: ["刪掉以後，他就不能用員工編號＋姓名登入。"], buttons: [{ label: "不要", cls: "sm" }, { label: "刪掉", cls: "sm bad", fn: function () {
     AD.busy = true; if (el) el.disabled = true;
     call("hbRoster", ["del", r[0]]).then(function (x) {
       AD.busy = false;
