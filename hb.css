@@ -2692,3 +2692,4 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .xp-b.xp-fw{width:auto;padding:0 8px;white-space:nowrap}
 .rbk-flow figure.xpic.drawfig.lysp-on .xp-v{max-height:calc(var(--fh,80vh) - 170px);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
 .rbk-flow figure.xpic.drawfig.lysp-on.zoomed .xp-v{overflow:auto}
+.scr.pcscr{background:url("q4vnw8zsk2ta.svg") 50% 0/700px 520px,linear-gradient(160deg,#17706a,#1d4f49 60%,#2c3f38)}
