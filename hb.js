@@ -6024,27 +6024,11 @@ function stop(msg, code, need) {
   scrMsg(code === "down" ? "現在連不到後端" : "沒辦法打開", [msg || "後端沒有回應。"], [reloadBtn()]);
 }
 function scrBind(msg, show) {
-  if (canLogin()) { LG.role = ""; LG.wd = devHere(); scrLoginCode(show && msg ? "again" : "", show && msg ? { err: msg } : {}); return; }
-  scrBind6(msg);
+  keyDrop(); T = "";
+  if (canLogin()) { scrLoginPc(show && msg ? "again" : "", show && msg ? { err: msg } : {}); return; }
+  scrFirst("", msg || "");
 }
-function scrBind6(msg) {
-  var inp = h("input", { class: "in code6", inputmode: "text", autocomplete: "one-time-code", autocapitalize: "off", autocorrect: "off", spellcheck: "false", maxlength: "12", placeholder: "8 碼綁定碼", "aria-label": "綁定碼（大小寫要一樣）" });
-  var m = h("div", { class: "scr-m", role: "status" });
-  var b = btn("綁定", function () {
-    var c = vcNorm(inp.value);
-    if (!/^[A-Za-z0-9]{8}$/.test(c)) { m.textContent = "請輸入 LINE 給的 8 碼綁定碼（大小寫要一樣）"; return; }
-    b.disabled = true; m.textContent = "確認中…";
-    call("appBind", [c, DEVLAB]).then(function (r) {
-      b.disabled = false;
-      if (r && r.ok) { m.textContent = "✅ 綁好了"; boot(); return; }
-      if (r && r.swap) { scrSwap(r, function () { boot(); }, function () { scrBind6("沒有換掉任何一台，這台還沒綁定。要綁的話，再到 LINE 打「開發者網頁 綁定」拿新的綁定碼。"); }); return; }
-      m.textContent = "❌ " + (r && r.err || "沒綁成功，再試一次"); inp.value = "";
-    }, function (e) { b.disabled = false; m.textContent = "❌ " + e.message; });
-  }, "pri");
-  inp.onkeydown = function (e) { if (e.key === "Enter") b.onclick(); };
-  screen([logo(), h("h2", {}, ["這一台還沒綁定（開發者）"]), h("div", { class: "scr-p" }, [h("p", {}, [msg || "開發者連結要先綁定這台裝置。"]), h("p", {}, ["在 LINE 打「開發者網頁 綁定」，把收到的 8 碼綁定碼打在這裡（大小寫要一樣）。"])]), h("div", { class: "scr-b" }, [inp, b]), m]);
-  try { inp.focus(); } catch (e) {  }
-}
+
 
 var KEEP_ED = null;
 var LG = { code: "", sec: "", ex: 0, dev: false, dead: false, seq: 0, tm: 0, busy: false, auto: 0, role: "", note: "", mode: "" };
@@ -6124,8 +6108,7 @@ function lgLoad() {
 }
 function lgStop() { clearInterval(LG.tm); LG.tm = 0; clearInterval(LG.pt); LG.pt = 0; }
 function scrLogin(why, r) {
-  if (canLogin() && PCLK) { scrLoginPc(why, r); return; }
-  if (canLogin()) { LG.role = ""; scrLoginCode(why, r); return; }
+  if (canLogin()) { scrLoginPc(why, r); return; }
   scrFirst("", "", Object.assign({}, r || {}, { why: why || "" }));
 }
 // ═════ 分支 Passkey（使用者說「Passkey 這個開立分支製作，多一個驗證的選項」）═════
@@ -6134,7 +6117,7 @@ function scrLogin(why, r) {
 function pkEnc(buf) { var b = new Uint8Array(buf), s = ""; for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
 function pkDec(s) { s = String(s || "").replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; }
 function pkInLine() { return /\sLine\//i.test(navigator.userAgent || ""); }
-function pkCan() { try { return !!(window.PublicKeyCredential && navigator.credentials && navigator.credentials.get && window.isSecureContext) && !pkInLine(); } catch (e) { return false; } }
+function pkCan() { return false; try { return !!(window.PublicKeyCredential && navigator.credentials && navigator.credentials.get && window.isSecureContext) && !pkInLine(); } catch (e) { return false; } }
 function pkWhy(e) { var n = e && e.name || ""; return n === "NotAllowedError" ? "取消了，或這台沒有建立過 Passkey（改用上面的驗證碼）" : n === "InvalidStateError" ? "這台已經建立過了" : n === "SecurityError" ? "這個網址不能用 Passkey" : "這台不能用 Passkey（" + (n || "看不懂") + "）"; }
 function pkGet(o) { return navigator.credentials.get({ publicKey: { challenge: pkDec(o.challenge), rpId: o.rpId, timeout: o.timeout, userVerification: "required", allowCredentials: [] } }).then(function (c) { var rr = c.response; return { id: c.id, rawId: pkEnc(c.rawId), clientDataJSON: pkEnc(rr.clientDataJSON), authenticatorData: pkEnc(rr.authenticatorData), signature: pkEnc(rr.signature), userHandle: rr.userHandle ? pkEnc(rr.userHandle) : "", type: c.type }; }); }
 // PK-2（使用者說「所有驗證新增 Passkey」）：每個驗證畫面都有。opt.send(cred)＝送去哪裡驗；opt.done(x)＝過了以後
@@ -6221,146 +6204,11 @@ function pkTag(u) {
   }, "sm pkdel");
   return h("span", { class: "pkrow" }, [h("span", { class: "pktag" }, ["👆 Passkey " + n + " 台"]), b]);
 }
-function scrLoginCode(why, r) {
-  r = r || {};
-  lgStop(); pcStop();
-  var lines = [];
-  if (why === "idle") lines.push("閒置超過 " + Math.round(IDLE_MS / 6e4) + " 分鐘，已自動登出，手冊內容已經從畫面上拿掉。要再看：重新取得代號、驗證碼登入。");
-  else if (why === "out") lines.push("已登出，手冊內容已經從畫面上拿掉。");
-  else if (why === "expired") lines.push("太久沒動作，這一台的登入過期了：重新取得代號、驗證碼登入。");
-  else if (why === "bad") lines.push("這條連結用過了、或已經過期（從 LINE 按下去之後太久才開）。用下面的代號登入，或回 LINE 再按一次「🌐 網頁」。");
-  else if (why === "tok") lines.push("這台記住的登入過期了：用下面的代號重新登入。");
-  else if (why === "again") lines.push(r.err || "太久沒完成：重新取得代號登入。");
-  if (!canLogin()) { scrMsg("請從 LINE 打開", lines.concat([MSG_LINE])); return; }
-  var pair = h("div", { class: "lgpair", id: "lgpair", "aria-live": "polite" });
-  var boxes = pcBoxes(function () { submit(); }, "lgbox0");
-  var boxesRO = function (on) { boxes.ins.forEach(function (x) { x.readOnly = on; }); };
-  var go = h("button", { class: "btn pri lggo", type: "button" }, ["登入"]);
-  var msg = h("div", { class: "scr-m lgm", role: "status" });
-  var wrap = h("div", { class: "lgwrap", hidden: true }, [h("div", { class: "lgst2" }, ["② 請輸入", h("b", {}, ["驗證碼"])]), boxes.el, h("div", { class: "pclrow pcc4b" }, [go]), msg]);
-  screen([logo(), h("h2", {}, ["🔐 登入藥戰手冊"]),
-    lines.length ? h("div", { class: "scr-p" }, lines.map(function (l) { return h("p", {}, [l]); })) : null,
-    h("div", { class: "lggrid" }, [pair, wrap]),
-    pkBox(),
-    h("p", { class: "lgfine" }, ["代號、驗證碼只能在這裡用、只能用一次；不要給任何人。"]),
-    KEEP_ED || (typeof KEEP_QE !== "undefined" && KEEP_QE) ? h("p", { class: "lockkeep" }, ["✏️ 你有還沒儲存的修改：登入以後會接著編輯（還沒存進去）。"]) : null], "lgscr");
-  var my = ++LG.seq;
-  var alive = function () { return my === LG.seq && pair.isConnected; };
-  var fmt = function (s) { return Math.floor(s / 60) + ":" + ("0" + s % 60).slice(-2); };
-  var tick = function () {
-    var el = $("#lgcd", pair);
-    if (!alive() || !el || LG.dead) { lgStop(); return; }
-    var s = Math.ceil((LG.ex - Date.now()) / 1000);
-    if (s <= 0) { if (LG.busy || document.visibilityState === "hidden") return; if (LG.auto >= LG_AUTO) { gone("這組代號已經過期（" + LG_MIN + " 分鐘）"); return; } LG.auto++; start("⌛ 超過 " + LG_MIN + " 分鐘沒有登入，已經換成新的代號：把這組新的再貼到 LINE 就好。"); return; }
-    el.textContent = fmt(s); el.className = s <= 20 ? "low" : "";
-  };
-  var copy = function (b) {
-    var c = LG.code, done = function (ok) { b.textContent = ok ? "已複製 ✓" : "複製不了，請長按上面的代號"; setTimeout(function () { if (b.isConnected) b.textContent = "複製代號"; }, 2200); };
-    try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(c).then(function () { done(true); }, function () { done(false); }); return; } } catch (e) {  }
-    done(false);
-  };
-  var live = function () {
-    var dev = LG.dev, c = LG.code, num = /^\d{6}$/.test(c), shown = num ? c.slice(0, 3) + " " + c.slice(3) : c;
-    var cb = h("button", { class: "lgcopy", type: "button" }, ["複製代號"]); cb.onclick = function () { copy(cb); };
-    var again = h("button", { class: "lglink", type: "button" }, ["重新取得代號"]); again.onclick = function () { LG.auto = 0; start(""); };
-    pair.innerHTML = "";
-    if (dev) pair.appendChild(h("div", { class: "lgrole" }, ["🛠 開發者登入"]));
-    if (LG.note) pair.appendChild(h("div", { class: "lgnote" }, [LG.note]));
-    pair.appendChild(h("div", { class: "lgst" }, ["① 請把這組", h("b", {}, [dev ? "開發者代號" : "代號"]), num ? "打進藥戰手冊" : "複製到藥戰手冊"]));
-    pair.appendChild(h("div", { class: "lgcode" + (num ? " num" : ""), id: "lgcode", role: "img", "aria-label": (dev ? "開發者代號 " : "代號 ") + c.split("").join(" ") }, [shown]));
-    pair.appendChild(cb);
-    pair.appendChild(h("div", { class: "lgmeta" }, [h("b", { id: "lgcd" }, [""]), " 內有效", h("br"), again]));
-    wrap.hidden = false;
-    lgStop(); tick(); LG.tm = setInterval(tick, 1000);
-    if (typeof pvShow === "function") { if (LG.pv) { if (!PVB.lay || !PVB.lay.isConnected) pvShow(LG.pv); } else pvClear(); }
-    if (LG.pv) LG.pt = setInterval(poll, 8000);
-  };
-  var poll = function () {
-    if (!alive() || LG.dead || LG.busy || document.visibilityState === "hidden" || !LG.sec) return;
-    var P = LG.sec;
-    call("appCodeSt", [P], { ms: 20000 }).then(function (x) {
-      if (!alive() || P !== LG.sec || LG.dead) return;
-      if (x && x.burn) { LG.auto = 0; start(""); return; }
-      if (x && x.pvok && +x.left > 0) { LG.ex = Math.max(LG.ex, Date.now() + Math.min(200, +x.left) * 1000); lgSave(); }
-    }, function () {  });
-  };
-  var gone = function (why2) {
-    LG.dead = true; lgSave(); lgStop(); if (typeof pvClear === "function") pvClear();
-    var again = h("button", { class: "btn pri", type: "button" }, ["重新取得代號"]); again.onclick = function () { LG.auto = 0; start(""); };
-    pair.innerHTML = ""; pair.appendChild(h("div", { class: "lgst" }, ["① " + why2])); pair.appendChild(h("div", { class: "lgcode gone" }, ["⌛ 請重新取得代號"])); pair.appendChild(again);
-    wrap.hidden = true; msg.textContent = "";
-  };
-  var start = function (note) {
-    if (LG.busy) return;
-    var old = LG.sec && !LG.dead ? LG.sec : "", s0 = Date.now(), mine = ++LG.seq;
-    my = mine; LG.note = note || ""; LG.code = ""; LG.dead = true; LG.pv = null; lgSave(); lgStop(); if (typeof pvClear === "function") pvClear();
-    pair.innerHTML = ""; pair.appendChild(h("div", { class: "lgst" }, ["① 正在向後端要代號…"])); pair.appendChild(h("div", { class: "lgcode gone" }, ["⏳"]));
-    wrap.hidden = true; msg.textContent = ""; boxes.clear();
-    var slow = setTimeout(function () { if (my === mine && pair.isConnected && !LG.code) pair.appendChild(h("div", { class: "lgst" }, ["後端剛睡醒的時候要等 30 秒左右，請先別關掉這個畫面。"])); }, 6000);
-    var zs = typeof pvFree === "function" ? pvFree(140) : [];
-    call("appCodeStart", [lgLabel(), old, LG.wd ? "wd" : LG.role, zs], { ms: 75000 }).then(function (x) {
-      clearTimeout(slow);
-      if (my !== mine || !pair.isConnected) return;
-      var dev = LG.role === "dev";
-      if (x && x.ok && (dev ? LG_NUM : LG_AN).test(String(x.code || "")) && TRE.test(String(x.sec || ""))) {
-        LG.code = String(x.code); LG.sec = String(x.sec); LG.dev = dev; LG.dead = false; LG.ex = s0 + Math.max(30, Math.min(900, +x.ttl || LG_MIN * 60)) * 1000;
-        LG.pv = Array.isArray(x.pv) && x.pv.length ? x.pv : null;
-        lgSave(); live(); return;
-      }
-      pair.innerHTML = ""; pair.appendChild(h("div", { class: "lgst" }, ["① 沒拿到代號"])); pair.appendChild(h("div", { class: "lgcode gone" }, [String(x && x.err || "沒拿到代號，再試一次").slice(0, 200)]));
-      var tryb = h("button", { class: "btn pri", type: "button" }, ["再試一次"]); tryb.onclick = function () { start(""); }; pair.appendChild(tryb);
-    }, function (e) {
-      clearTimeout(slow);
-      if (my !== mine || !pair.isConnected) return;
-      pair.innerHTML = ""; pair.appendChild(h("div", { class: "lgst" }, ["① 沒拿到代號"])); pair.appendChild(h("div", { class: "lgcode gone" }, [/等太久/.test(String(e && e.message)) ? "等太久沒有回應，再試一次" : "連不上後端，網路好了再試一次"]));
-      var tryb = h("button", { class: "btn pri", type: "button" }, ["再試一次"]); tryb.onclick = function () { start(""); }; pair.appendChild(tryb);
-    });
-  };
-  var submit = function () {
-    if (LG.busy) return;
-    var raw = boxes.get(), v = vcOf(raw);
-    var sc = v ? "" : pcCodeOf(raw);
-    if (sc) { PCLK = lkOf(sc); lkSave(PCLK); lgStop(); if (typeof pvClear === "function") pvClear(); scrLoginPc("", r); return; }
-    if (!LG.code || LG.dead) { gone("這組代號已經不能用了"); return; }
-    if (LG.ex <= Date.now()) { start("⌛ 超過 " + LG_MIN + " 分鐘沒有登入，已經換成新的代號：把這組新的再貼到 LINE 就好。"); return; }
-    if (!v) { msg.textContent = "請輸入 LINE 回給你的驗證碼（大小寫要一樣）"; boxes.focus(); return; }
-    if (LG.dev && v === LG.code) { msg.textContent = "這裡要打 LINE 回給你的驗證碼，不是上面的開發者代號。"; return; }
-    LG.busy = true; go.disabled = true; boxesRO(true); msg.textContent = "確認中…";
-    var slow = setTimeout(function () { if (LG.busy && pair.isConnected) msg.textContent = "確認中…後端剛睡醒的時候要等 30 秒左右，請先別關掉、也不用再按。"; }, 6000);
-    var P = LG.sec;
-    call("hbCodeLogin", [P, v, DEVLAB], { ms: 80000 }).then(function (x) {
-      clearTimeout(slow); LG.busy = false; go.disabled = false; boxesRO(false);
-      if (x && x.full && x.swap) {
-        LG.code = ""; LG.dead = true; lgSave(); lgStop();
-        scrSwap(x, function (t2) { T = t2; FROMSAVED = false; FROMLINK = false; keySave(); boot(); }, function () { scrLogin("again", { err: "沒有換掉任何一台，這台還沒登入。要登入：重新取得代號，驗證完再選一台換掉。" }); });
-        return;
-      }
-      if (x && TRE.test(String(x.t || ""))) {
-        LG.code = ""; LG.dead = true; lgSave(); lgStop(); if (typeof pvClear === "function") pvClear();
-        T = String(x.t); FROMSAVED = false; FROMLINK = false; keySave();
-        onBoot(x); return;
-      }
-      if (!pair.isConnected || P !== LG.sec) return;
-      if (x && x.dead) { gone("這組代號已經用不了了（打錯太多次）"); return; }
-      if (x && x.gone) { if (x.full) gone(String(x.err || "開發者版名額滿了").replace(/^🔒\s*/, "")); else gone("這組代號已經不能用了（過期、用掉了，或已經作廢）"); return; }
-      if (x && x.wait) { msg.textContent = "⏳ LINE 還沒收到這組代號。到 LINE 的「藥戰手冊」" + (/^\d{6}$/.test(LG.code) ? "打 " : "貼上 ") + LG.code + "，拿到驗證碼再回來輸入。"; return; }
-      if (x && x.bad) { msg.textContent = "❌ 驗證碼不對：要照 LINE 卡片打，大小寫也要一樣。（不確定就按「重新取得代號」換新的一組）"; boxes.clear(); boxes.focus(); return; }
-      msg.textContent = "❌ " + String(x && x.err || "沒登入成功，再試一次").slice(0, 200);
-    }, function (e) {
-      clearTimeout(slow); LG.busy = false; go.disabled = false; boxesRO(false);
-      msg.textContent = /等太久/.test(String(e && e.message)) ? "❌ 等太久沒有回應。再試一次；若說「代號已經不能用」，按「重新取得代號」重來。" : "❌ 連不上後端，網路好了再試一次";
-    });
-  };
-  go.onclick = submit;
-  boxes.el.addEventListener("input", function () { LG.auto = 0; });
-  var p = lgLoad();
-  if (p && (p.dev ? "dev" : "") === LG.role) { LG.code = p.code; LG.sec = p.sec; LG.ex = +p.ex; LG.dev = !!p.dev; LG.dead = false; LG.note = ""; LG.pv = Array.isArray(p.pv) ? p.pv : null; live(); try { boxes.ins[0].focus({ preventScroll: true }); } catch (e) {  } }
-  else start("");
-}
+
 document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") LG.auto = 0; });
 
 var PC = { sec: "", ex: 0, busy: false, tm: 0, seq: 0, e: "", n: "" };
-var MSG_PC = "在電腦（或別的瀏覽器）上：打開 LINE 的「藥戰手冊」，按下面那排的「🔗 外部連結」→「🌐 網址」→「📋 自動複製」，貼到瀏覽器打開；網頁會請你填「🔑 驗證碼」（看著卡片上的大字打進 4 格，或貼上），再打員工編號＋姓名。";
+var MSG_PC = "";
 function pcStop() { clearInterval(PC.tm); PC.tm = 0; }
 function pcSave() { try { if (PC.sec) sessionStorage.setItem("hbpc", JSON.stringify({ x: X, sec: PC.sec, ex: PC.ex })); else sessionStorage.removeItem("hbpc"); } catch (e) {  } }
 function pcLoad() {
@@ -6372,14 +6220,14 @@ function pcLoad() {
 }
 function pcRemDrop() { try { localStorage.removeItem("pcrem"); } catch (e) {  } }
 function loginWhy(why, r, pc) {
-  var again = pc ? "重新登入" : "重新取得代號、驗證碼登入";
+  var again = "重新登入";
   if (why === "idle") return "閒置超過 " + Math.round(IDLE_MS / 6e4) + " 分鐘，已自動登出，手冊內容已經從畫面上拿掉。要再看：" + again + "。";
   if (why === "out") return "已登出，手冊內容已經從畫面上拿掉。";
   if (why === "expired") return "太久沒動作，這一台的登入過期了：" + again + "。";
-  if (why === "bad") return pc ? "這條連結用過了、或已經過期（從 LINE 按下去之後太久才開）。在下面打員工編號＋姓名登入，或回 LINE 再按一次「🌐 網頁」。" : "這條連結用過了、或已經過期（從 LINE 按下去之後太久才開）。用下面的代號登入，或回 LINE 再按一次「🌐 網頁」。";
-  if (why === "tok") return pc ? "這台記住的登入過期了：重新登入。" : "這台記住的登入過期了：用下面的代號重新登入。";
+  if (why === "bad") return "這條連結用過了、或已經過期。打員工編號＋姓名登入。";
+  if (why === "tok") return "這台記住的登入過期了：重新登入。";
   if (why === "again") return (r && r.err) || "太久沒完成：" + again + "。";
-  if (why === "forgot") return "✅ 這台電腦已經忘記你了：下次在這台登入，要再用 LINE 驗證碼。";
+  if (why === "forgot") return "✅ 這台電腦已經忘記你了。";
   return "";
 }
 function pcNorm(v) {
@@ -6472,51 +6320,18 @@ function pcBoxes(onEnter, id0) {
 }
 function pcHasCfg() { try { return typeof window.HB_XC === "string" || typeof window.HB_XC7 === "string"; } catch (e) { return false; } }
 function pcHas7() { try { return typeof window.HB_XC7 === "string"; } catch (e) { return false; } }
-function pcFine() {
-  return h("p", { class: "lgfine" }, ["驗證碼只能用一次；不要給任何人。"]);
-}
+
 function scrFirst(why, msg, r) {
   lgStop(); pcStop();
-  var my = ++PC.seq;
-  var m = h("div", { class: "scr-m lgm", id: "pclm", role: "status", "aria-live": "polite" }, [msg || ""]);
-  var go = h("button", { class: "btn pri lggo", type: "button", id: "pclgo" }, ["下一步"]);
-  var next = function () {
-    var raw = boxes.get(), code = pcCodeOf(raw);
-    if (!code) {
-      m.textContent = raw ? "驗證碼還沒打完（或打錯了）：照 LINE 卡片上的 4 組打（卡片上一組幾個字，這裡一格就打幾個字），大小寫要跟卡片一樣（只有英文、數字；沒有 0、O、1、l、I）。打完一組按空白鍵跳下一格；可以複製的話，按「📋 自動複製」貼在第一格會自動分好。" : "這不像 LINE 回的驗證碼：回 LINE 按「🔗 外部連結」→「🔑 驗證碼」，看著卡片上的大字打進 4 格，或按「📋 自動複製」整組貼上來。";
-      boxes.focus(); return;
-    }
-    PCLK = lkOf(code); lkSave(PCLK);
-    if (canLogin()) { SCODE = ""; scrLoginPc("", r); return; }
-    SCODE = code; SCOLD = false; SCERR = ""; X = ""; T = ""; FROMSAVED = false;
-    go.disabled = true; m.textContent = "確認中…";
-    start();
-  };
-  var boxes = pcBoxes(next);
-  go.onclick = next;
-  var lines = [];
   var w0 = r ? loginWhy(r.why || "", r, true) : "";
-  if (w0) lines.push(w0);
-  if (why === "old") lines.push("這個驗證碼（或連結）打不開：可能是以前的固定短連結（已經停用），或沒有複製完整。回 LINE 按「🔗 外部連結」→「🔑 驗證碼」，拿一組新的。");
-  if (why === "nocfg") lines.push("網站上還沒有放好 cfg.js（剛上傳的話，等 1～2 分鐘再重新整理）。還是不行，請跟開發者說。");
-  else if (!why && !canLogin() && !pcHasCfg()) lines.push("⚠️ 這個網站還沒有放好 cfg.js：電腦登入（驗證碼）暫時不能用，請跟開發者說（開發者：手冊網頁「👥 管理」→ ⑤ 下載 cfg.js，放到網站上）。在手機上：" + MSG_LINE);
-  if (why === "bad") lines.push("這個驗證碼跟網站上的 cfg.js 對不上（可能開發者剛換過設定，或沒有複製完整）：回 LINE 拿一組新的。");
-  screen([logo(), h("h2", {}, ["🔐 登入藥戰手冊"]),
-    lines.length ? h("div", { class: "scr-p" }, lines.map(function (l) { return h("p", {}, [l]); })) : null,
-    h("div", { class: "pcbox", id: "pcstep0" }, [
-      h("div", { class: "lgst" }, ["① 請輸入", h("b", {}, ["驗證碼"]), "（LINE「🔗 外部連結」→「🔑 驗證碼」）"]),
-      boxes.el, h("div", { class: "pclrow pcc4b" }, [go]), m,
-      h("div", { class: "lgst2 pcnext" }, ["② 員工編號和姓名"])]),
-    pcFine(),
-    KEEP_ED || (typeof KEEP_QE !== "undefined" && KEEP_QE) ? h("p", { class: "lockkeep" }, ["✏️ 你有還沒儲存的修改：登入以後會接著編輯（還沒存進去）。"]) : null], "lgscr pcscr pclscr");
-  setTimeout(function () { if (my === PC.seq) boxes.focus(); }, 30);
+  scrMsg("現在不能登入", [w0, msg || "", "請重新整理再試一次；還是不行，請找開發者。"].filter(Boolean), [reloadBtn()]);
 }
 function scrLoginPc(why, r) {
   r = r || {};
-  lgStop(); pcStop();
+  lgStop(); pcStop(); lkSave(""); PCLK = "";
+  if (typeof pvClear === "function") pvClear();
   var w0 = loginWhy(why, r, true), lines = w0 ? [w0] : [];
-  if (!canLogin()) { scrMsg("請從 LINE 打開", lines.concat([MSG_LINE, MSG_PC])); return; }
-  if (!PCLK) { scrLogin(why, r); return; }
+  if (!canLogin()) { scrFirst("", "", Object.assign({}, r, { why: why || "" })); return; }
   var my = ++PC.seq, alive = function () { return my === PC.seq && box.isConnected; };
   var emp = h("input", { class: "in", maxlength: "20", autocomplete: "off", autocapitalize: "characters", spellcheck: "false", placeholder: "例：E10107", "aria-label": "員工編號", "aria-required": "true", value: PC.e || "" });
   var nm = h("input", { class: "in", maxlength: "20", autocomplete: "off", spellcheck: "false", placeholder: "例：王小明", "aria-label": "姓名", "aria-required": "true", value: PC.n || "" });
@@ -6524,20 +6339,15 @@ function scrLoginPc(why, r) {
   var go = h("button", { class: "btn pri lggo", type: "button", id: "pcgo" }, ["登入"]);
   pcRemDrop();
   var m = h("div", { class: "scr-m lgm", role: "status", "aria-live": "polite" });
-  var again = h("button", { class: "lglink", type: "button", id: "pcre" }, ["換一組驗證碼"]);
   var step1 = h("div", { class: "pcbox", id: "pcstep1" }, [
-    h("div", { class: "pclhint", id: "pclhint" }, ["✅ 驗證碼填好了　", again]),
-    h("div", { class: "lgst" }, ["② 請輸入", h("b", {}, ["員工編號"]), "和", h("b", {}, ["姓名"])]),
     h("div", { class: "scr-form" }, [h("label", {}, [h("span", {}, ["員工編號"]), emp]), h("label", {}, [h("span", {}, ["姓名"]), nm])]),
     h("div", { class: "scr-b" }, [go]), m]);
   var box = screen([logo(), h("h2", {}, ["🔐 登入藥戰手冊"]),
     lines.length ? h("div", { class: "scr-p" }, lines.map(function (l) { return h("p", {}, [l]); })) : null,
-    step1, pkBox(), pcFine(),
-    KEEP_ED || (typeof KEEP_QE !== "undefined" && KEEP_QE) ? h("p", { class: "lockkeep" }, ["✏️ 你有還沒儲存的修改：登入以後會接著編輯（還沒存進去）。"]) : null], "lgscr pcscr");
+    step1, h("p", { class: "lgfine" }, ["名單裡的人才能看。內部資料，請勿外傳。"]),
+    KEEP_ED || (typeof KEEP_QE !== "undefined" && KEEP_QE) ? h("p", { class: "lockkeep" }, ["✏️ 你有還沒儲存的修改：登入以後按「✏️ 編輯」會接著編輯（還沒存進去）。"]) : null], "lgscr pcscr");
   var focus = function (el) { try { el.focus(); } catch (e) {  } };
-  var back = function (msg) { PCLK = ""; lkSave(""); if (canLogin()) scrLoginCode(msg ? "again" : "", msg ? { err: msg } : {}); else scrFirst("", msg, Object.assign({}, r, { why: "" })); };
-  again.onclick = function () { PC.e = emp.value; PC.n = nm.value; back(""); };
-  var done = function (x) { pcStop(); PC.sec = ""; pcSave(); PCLK = ""; lkSave(""); PC.e = PC.n = ""; T = String(x.t); FROMSAVED = false; FROMLINK = false; keySave(); LG.mode = ""; onBoot(x); };
+  var done = function (x) { pcStop(); PC.sec = ""; pcSave(); PC.e = PC.n = ""; T = String(x.t); ONCE = false; FROMSAVED = false; FROMLINK = false; keySave(); LG.mode = ""; onBoot(x); };
   var slowMsg = function (el) { return setTimeout(function () { if (alive() && PC.busy) el.textContent = "確認中…後端剛睡醒的時候要等 30 秒左右，請先別關掉、也不用再按。"; }, 6000); };
   var submit = function () {
     if (PC.busy) return;
@@ -6547,13 +6357,11 @@ function scrLoginPc(why, r) {
     if (!n) { m.textContent = "請打姓名"; focus(nm); return; }
     PC.e = e; PC.n = n;
     PC.busy = true; go.disabled = true; m.textContent = "確認中…";
-    var slow = slowMsg(m), lk = PCLK;
-    call("hbPcLogin", [e, n, 0, lk, 1], { ms: 80000 }).then(function (x) {
+    var slow = slowMsg(m);
+    call("hbPcLogin", [e, n], { ms: 80000 }).then(function (x) {
       clearTimeout(slow); PC.busy = false; go.disabled = false;
       if (!alive()) return;
       if (x && TRE.test(String(x.t || ""))) { done(x); return; }
-      if (x && x.lk) { back("❌ " + String(x.err || "驗證碼不對、過期或用過了：回 LINE 拿一組新的。").slice(0, 260)); return; }
-      if (x && x.need === "line") { back("❌ 驗證碼不對、或已經過期（超過 10 分鐘）：回 LINE 按「🔗 外部連結」→「🔑 驗證碼」，拿一組新的。"); return; }
       if (x && x.st && !x.err) { onBoot(x); return; }
       m.textContent = (x && x.wait ? "⏳ " : "❌ ") + String(x && x.err || "沒登入成功，再試一次").slice(0, 260);
       if (x && x.field) focus(x.field === "name" ? nm : emp);
@@ -6563,6 +6371,22 @@ function scrLoginPc(why, r) {
   [emp, nm].forEach(function (inp) { inp.onkeydown = function (ev) { if (ev.key === "Enter") submit(); }; });
   PC.sec = ""; pcSave();
   focus(emp.value ? (nm.value ? go : nm) : emp);
+}
+var EDUP = { busy: false, to: "", tid: "" };
+function goEdit(to) {
+  if (EDUP.busy || IS_DEV || !ME || !ME.cd) return;
+  EDUP.busy = true; toast("打開編輯…");
+  var fail = function (t) { EDUP.busy = false; EDUP.to = ""; toast("❌ " + t); };
+  call("hbDevUp", [], { ms: 60000 }).then(function (x) {
+    if (x && x.st === "lock") { EDUP.busy = false; logout("expired"); return; }
+    if (!x || !TRE.test(String(x.t || "")) || x.st !== "dev") { fail(String(x && x.err || "沒有打開，再按一次").slice(0, 120)); return; }
+    EDUP.busy = false; EDUP.to = to; HP.edit = EDUP.tid;
+    ONCE = true; T = String(x.t); FROMSAVED = false; FROMLINK = false; TICKET = "";
+    MAIN = false; SESS++;
+    guardSync(); lockClean();
+    if (typeof QC !== "undefined" && QC.reset) QC.reset();
+    onBoot(x);
+  }, function (e) { fail(e && e.net ? "連不上後端，網路好了再按一次" : e && e.message || "再按一次"); });
 }
 
 function scrId(r) {
@@ -6593,7 +6417,7 @@ function scrId(r) {
   screen([logo(), h("h2", {}, [title]), h("div", { class: "scr-p" }, say.map(function (l) { return h("p", {}, [l]); })),
     h("div", { class: "scr-form" }, [h("label", {}, [h("span", {}, ["員工編號（必填）"]), emp]), h("label", {}, [h("span", {}, ["姓名（必填）"]), nm])]),
     h("div", { class: "scr-b" }, [b]), m,
-    h("p", { class: "lgfine" }, ["要在 10 分鐘內送出；超過的話，重新取得代號登入。"])]);
+    h("p", { class: "lgfine" }, ["要在 10 分鐘內送出；超過的話，重新登入。"])]);
   try { emp.focus(); } catch (e) {  }
 }
 var POLL = 0, POLL2 = 0;
@@ -6762,7 +6586,6 @@ function enterMain(r) {
   OUTED = false;
   HB = r.data; svgSet(r.svg); CFG = r.cfg || CFG || {}; ME = r.me || {}; IS_DEV = r.st === "dev"; if (r.v) BACKV = String(r.v);
   if (IS_DEV && !ONCE) keyDev();
-  setTimeout(pkOffer, 1500);
   if (typeof offSave === "function") { if (r.cached) NET.cached = 1; else { NET.cached = 0; NET.lastSave = 0; offSave(r); } }
   V3 = +r.v3 || 0;
   YZ_CLOUD = bk55Ok();
@@ -6773,14 +6596,13 @@ function enterMain(r) {
   APP.className = "app hb-on"; APP.innerHTML = "";
   var tabs = h("nav", { class: "tabs", role: "tablist", "aria-label": "頁籤" });
   [["view", "📘 看手冊"], ["edit", "✏️ 編輯"], ["admin", "👥 管理"]].forEach(function (p) {
-    if (p[0] !== "view" && !IS_DEV) return;
+    if (p[0] !== "view" && !IS_DEV && !ME.cd) return;
     tabs.appendChild(h("button", { class: "tab", type: "button", role: "tab", "data-t": p[0], "aria-selected": "false", onclick: function () { showTab(p[0]); } }, [p[1], p[0] === "admin" ? abDot() : null]));
   });
   var who = (ME.name || "") + (ME.emp ? "　" + ME.emp : "") + (IS_DEV && ME.name !== "開發者" ? "　（開發者）" : "");
   var hdr = h("header", { class: "hdr", id: "hdr" }, [h("div", { class: "hrow" }, [
-    h("button", { class: "hlogo", type: "button", title: "回首頁（手冊目錄）", onclick: function () { goHomeTab(); } }, [logoImg(), "藥戰手冊", IS_DEV ? h("span", { class: "devtag" }, ["Devs"]) : null]), IS_DEV ? tabs : null, h("span", { class: "sp" }),
+    h("button", { class: "hlogo", type: "button", title: "回首頁（手冊目錄）", onclick: function () { goHomeTab(); } }, [logoImg(), "藥戰手冊", IS_DEV ? h("span", { class: "devtag" }, ["Devs"]) : null]), IS_DEV || ME.cd ? tabs : null, h("span", { class: "sp" }),
     h("span", lgAttr({ class: "who" }), [who]), h("span", { class: "idle", id: "idle" }, [""]),
-    pkHdr("sm pkhd"),
     btn("登出", function () { logout("out"); }, "sm")
   ])]);
   APP.appendChild(hdr);
@@ -6796,7 +6618,10 @@ function enterMain(r) {
   if (IS_DEV && KEEP_ED) { edRestore(KEEP_ED); KEEP_ED = null; showTab("edit"); toast("接著剛剛還沒儲存的修改（還沒存進手冊）"); tw = 3600; }
   else if (qeBack) { ED.mode = "qz"; ED.cur = { kind: "qz", id: "" }; ED.view = "web"; showTab("edit"); toast("接著剛剛還沒儲存的問卷（還沒存進問卷試算表）"); tw = 3600; }
   else if (IS_DEV && HP.edit && edTitleExists(HP.edit)) { gotoEdit(HP.edit); }
+  else if (IS_DEV && EDUP.to) { showTab(EDUP.to); }
   else { showTab("view"); if (HP.t && titleOf(HP.t)) { openTitle(HP.t); fvFromHash(); } }
+  EDUP.to = EDUP.tid = "";
+  if (!IS_DEV && ME.cd && HP.edit) { EDUP.tid = HP.edit; setTimeout(function () { goEdit("edit"); }, 300); }
   HP.t = HP.edit = HP.f = HP.w = HP.p = HP.q = HP.fs = HP.go = "";
   idleTick();
   guardSync();
@@ -6824,7 +6649,7 @@ function lgNote(x) {
 function lgOpen() {
   if (!MAIN || $(".modal .lgbox")) return;
   var box = h("div", { class: "lgbox" }, [h("p", { class: "muted" }, ["讀取中…"])]);
-  modal({ title: "最近的登入", lines: [box, h("span", { class: "lgtip" }, ["有不是你的登入：按「全部登出」。別的地方（別台手機、電腦）的手冊要重新登入（要有你的 LINE）；這一台照樣開著。"])],
+  modal({ title: "最近的登入", lines: [box, h("span", { class: "lgtip" }, ["有不是你的登入：按「全部登出」。別的地方（別台手機、電腦）的手冊要重新登入；這一台照樣開著。"])],
     buttons: [{ label: "全部登出（別的地方）", cls: "sm bad lgout", fn: lgOutAsk }, { label: "關掉", cls: "sm pri" }] });
   call("hbLogins", []).then(function (r) {
     if (!box.isConnected) return;
@@ -6839,7 +6664,7 @@ function lgOpen() {
   }, function (e) { if (!box.isConnected) return; box.innerHTML = ""; box.appendChild(h("p", {}, ["❌ " + errTxt(e)])); });
 }
 function lgOutAsk() {
-  modal({ title: "全部登出？", lines: ["別的地方（別台手機、電腦、別的瀏覽器）打開的手冊，馬上要重新登入（要有你的 LINE 才登得進去）。", "這一台照樣開著，不用重新登入。"],
+  modal({ title: "全部登出？", lines: ["別的地方（別台手機、電腦、別的瀏覽器）打開的手冊，馬上要重新登入。", "這一台照樣開著，不用重新登入。"],
     buttons: [{ label: "全部登出", cls: "sm bad lgok", fn: function () {
       call("hbOutAll", []).then(function (r) {
         if (r && r.ok === 1) toast("✅ 好了：別的地方的登入都作廢了（這一台照樣開著）", 6000);
@@ -6848,11 +6673,11 @@ function lgOutAsk() {
       }, function (e) { toast("❌ " + (e && e.code === "bad" ? OLD45 : e && e.message ? e.message : "沒有成功，請再按一次"), 6000); });
     } }, { label: "不要", cls: "sm" }] });
 }
-function abDot() { return h("span", { class: "abdot", title: "有新的「不正常的存取」紀錄（管理頁 ⑦）", hidden: !ABN }, [""]); }
+function abDot() { return h("span", { class: "abdot", title: "有新的「不正常的存取」紀錄（管理頁 ⑥）", hidden: !ABN }, [""]); }
 function abDots() { $$(".abdot").forEach(function (d) { d.hidden = !ABN; }); }
 function showTab(name) {
   if (!MAIN) return;
-  if ((name === "edit" || name === "admin") && !IS_DEV) name = "view";
+  if ((name === "edit" || name === "admin") && !IS_DEV) { if (ME && ME.cd) { goEdit(name); return; } name = "view"; }
   TAB = name;
   if (name !== "view") homeClass(false);
   $$(".tab").forEach(function (t) { t.setAttribute("aria-selected", t.getAttribute("data-t") === name ? "true" : "false"); });
@@ -7134,14 +6959,7 @@ function nfSpec(K) {
   APP.className = "app"; APP.innerHTML = "";
   APP.appendChild(h("div", { class: "nf404 nfa nf-x nf-" + K.k, "data-k": K.k, role: "main" }, [stage, h("b", { class: "nfsr" }, ["404"]), h("span", { class: "nft" }, [K.t])]));
 }
-function devEntry() {
-  if (!X) { nf404(); return; }
-  gate(function (g) {
-    if (g !== "ok" && g !== "login") { nf404(); return; }
-    API = "https://script.google.com/macros/s/" + X + "/exec";
-    call("hbDevGo", [DEVP], { ms: 60000 }).then(function (x) { if (x && x.ok) { devTitle(true); devPv(); } else nf404(); }, function () { nf404(); });
-  });
-}
+
 function dqEntry() {   // 第 81 批：LINE 掃了開發者資格 QR → 確認卡片直接送到他的 LINE（不用打字送出）
   var bad = function (t) { scrMsg("⚠️ 卡片沒送出", [t, "請開發者在網頁再按一次「👑 設為開發者」。"]); };
   scrMsg("📩 送卡片到你的 LINE…", ["請稍等幾秒。"]);
@@ -7156,96 +6974,10 @@ function dqEntry() {   // 第 81 批：LINE 掃了開發者資格 QR → 確認�
     }, function (e) { bad(e.message); });
   });
 }
-function devPv() {
-  scrPvStep({
-    head: [logo(), h("h2", {}, ["🛠 ① 圖片驗證"])],
-    step: "在 LINE 按「🖼 圖片」，選跟這個畫面一樣的圖騰，把驗證碼打在下面",
-    go: function (zs) { return call("hbDevPvNew", [DEVP, zs], { ms: 60000 }).then(function (x) { if (!x || x.nf) return { out: 1 }; if (x.done || x.pvoff) return { skip: 1 }; return x; }); },
-    chk: function (sec, v) { return call("hbDevPv", [DEVP, sec, v], { ms: 60000 }).then(function (x) { return !x || x.nf ? { out: 1 } : x; }); },
-    ok: function () { devId(""); },
-    out: function () { pvClear(); nf404(); },
-    pk: function (getSec, okFn) { return pkBox({ id: "pkdev", label: "👆 用 Passkey 驗證", note: "開發者這台建立過才能用（刷完照樣打員工編號＋姓名）", send: function (cred) { return call("hbDevPk", [DEVP, getSec(), cred], { ms: 80000 }); }, done: function (x) { if (x && x.nf) { pvClear(); nf404(); return true; } if (x && x.ok) { okFn(); return true; } return false; } }); },
-    fine: "驗證碼只能在這裡用、只能用一次；不要給任何人。"
-  });
-}
-function devId(msg) {
-  var emp = h("input", { class: "in", maxlength: "20", autocomplete: "off", autocapitalize: "characters", spellcheck: "false", placeholder: "員工編號", "aria-label": "員工編號" });
-  var nm = h("input", { class: "in", maxlength: "20", autocomplete: "off", spellcheck: "false", placeholder: "姓名", "aria-label": "姓名" });
-  if (typeof QC !== "undefined" && QC.empKeys) QC.empKeys(emp, { title: "⌨ 員工編號：", next: nm, nextLabel: "下一格（姓名）" });
-  var m = h("div", { class: "scr-m", role: "status" }, [msg || ""]), busy = false;
-  var go = btn("進入", function () {
-    if (busy) return;
-    var e = String(emp.value || "").replace(/\s+/g, ""), n = String(nm.value || "").replace(/\s+/g, " ").trim();
-    if (!e || !n) { m.textContent = "員工編號、姓名都要打"; try { (e ? nm : emp).focus(); } catch (x) {  } return; }
-    busy = true; go.disabled = true; m.textContent = "確認中…";
-    call("hbDevId", [DEVP, e, n], { ms: 80000 }).then(function (x) {
-      busy = false; go.disabled = false;
-      if (x && TRE.test(String(x.t || "")) && x.once) {
-        ONCE = true; T = String(x.t); FROMSAVED = false; FROMLINK = false; TICKET = "";
-        try { history.replaceState(null, "", String(location.pathname).replace(/[^\/]*$/, "")); } catch (y) {  }
-        try { document.body.classList.remove("hb404"); } catch (y) {  }
-        if (typeof kbStart === "function") kbStart();
-        onBoot(x); return;
-      }
-      if (!x || x.nf) { nf404(); return; }
-      if (x.pvneed) { devPv(); return; }
-      m.textContent = "❌ " + String(x.err || "員工編號或姓名不對").slice(0, 120);
-    }, function () { busy = false; go.disabled = false; m.textContent = "❌ 連不上，再按一次"; });
-  }, "pri");
-  [emp, nm].forEach(function (inp) { inp.onkeydown = function (ev) { if (ev.key === "Enter") go.onclick(); }; });
-  screen([logo(), h("h2", {}, ["🛠 ② 員工編號＋姓名"]),
-    h("div", { class: "scr-form" }, [h("label", {}, [h("span", {}, ["員工編號"]), emp]), h("label", {}, [h("span", {}, ["姓名"]), nm])]),
-    h("div", { class: "scr-b" }, [go]), m], "lgscr pcscr devscr");
-  try { emp.focus(); } catch (e) {  }
-}
 
-function scrPvStep(o) {
-  pvClear(); lgStop();
-  var my = ++LG.seq, sec = "", busy = false, tm = 0;
-  var boxes = pcBoxes(function () { sub(); }, "pvbox0");
-  var go = h("button", { class: "btn pri lggo", type: "button", id: "pvgo" }, ["下一步"]);
-  var msg = h("div", { class: "scr-m lgm", role: "status", "aria-live": "polite" });
-  var box = h("div", { class: "pcbox", id: "pvstep" }, [h("div", { class: "lgst" }, [o.step]), boxes.el, h("div", { class: "pclrow pcc4b" }, [go]), msg]);
-  var scr = screen([].concat(o.head, [box, o.fine ? h("p", { class: "lgfine" }, [o.fine]) : null, o.pk ? o.pk(function () { return sec; }, function () { stop(); pvClear(); o.ok(); }) : null]), "lgscr pcscr pvscr");
-  var alive = function () { return my === LG.seq && scr.isConnected; };
-  var stop = function () { clearInterval(tm); tm = 0; };
-  var ro = function (on) { go.disabled = on; boxes.ins.forEach(function (x) { x.readOnly = on; }); };
-  var poll = function () {
-    if (!alive()) { stop(); return; }
-    if (busy || !sec || document.visibilityState === "hidden") return;
-    var P = sec;
-    call("appCodeSt", [P], { ms: 20000 }).then(function (x) { if (alive() && P === sec && x && (x.burn || x.gone)) start("圖騰換了一組：請在 LINE 再按一次「🖼 圖片」"); }, function () {  });
-  };
-  var start = function (note) {
-    stop(); pvClear(); sec = ""; boxes.clear(); ro(true); msg.textContent = note || "準備中…";
-    o.go(pvFree(0)).then(function (x) {
-      if (!alive()) return;
-      if (x && x.skip) { stop(); o.ok(); return; }
-      if (x && x.sec && Array.isArray(x.pv)) { sec = String(x.sec); ro(false); msg.textContent = note || ""; pvShow(x.pv); tm = setInterval(poll, 8000); try { boxes.ins[0].focus({ preventScroll: true }); } catch (e) {  } return; }
-      if (x && x.out) { stop(); o.out(x); return; }
-      msg.textContent = "❌ " + String(x && x.err || "沒拿到，再試一次").slice(0, 160); ro(false);
-    }, function () { if (alive()) { msg.textContent = "❌ 連不上，網路好了再按「下一步」"; ro(false); } });
-  };
-  var sub = function () {
-    if (busy) return;
-    if (!sec) { start(""); return; }
-    var v = vcOf(boxes.get());
-    if (!v || /^\d{6}$/.test(v)) { msg.textContent = "請輸入 LINE 給你的驗證碼（大小寫要一樣）"; boxes.focus(); return; }
-    busy = true; ro(true); msg.textContent = "確認中…";
-    var P = sec;
-    o.chk(P, v).then(function (x) {
-      busy = false; ro(false);
-      if (!alive() || P !== sec) return;
-      if (x && x.ok) { stop(); pvClear(); o.ok(); return; }
-      if (x && x.out) { stop(); pvClear(); o.out(x); return; }
-      if (x && x.gone) { start("這一組不能用了，換了新的圖騰：請在 LINE 再按一次「🖼 圖片」"); return; }
-      msg.textContent = "❌ " + String(x && x.err || "驗證碼不對，再輸入一次").slice(0, 160); boxes.clear(); boxes.focus();
-    }, function () { busy = false; ro(false); if (alive()) msg.textContent = "❌ 連不上，再按一次"; });
-  };
-  go.onclick = sub;
-  start("");
-  return scr;
-}
+
+
+
 
 function start() {
   APP = $("#app");
@@ -7253,8 +6985,6 @@ function start() {
   if (DQ) { dqEntry(); return; }
   if (IS404) {
     nf404();
-    if (!DEVP) return;
-    scResolve(function () { devEntry(); });
     return;
   }
   if (typeof offStart === "function") offStart();
@@ -8427,13 +8157,13 @@ function titleThumb(t) {
 function pgStatus() {
   var dev = IS_DEV && ME.name !== "開發者", who = (ME.name || "") + (ME.emp ? "　" + ME.emp : "") + (dev ? "　（開發者）" : "");
   var lb = function (ico, txt, fn, label, dot) { return h("button", { class: "btn sm hbtn", type: "button", "aria-label": label || txt, title: label || txt, onclick: fn }, [ico, h("span", { class: "bl" }, [(ico ? " " : "") + txt]), dot ? abDot() : null]); };
-  return h("div", { class: "pgme" + (IS_DEV ? " dev" : "") }, [
+  return h("div", { class: "pgme" + (IS_DEV || ME.cd ? " dev" : "") }, [
     h("div", { class: "hwho", title: who }, [who ? h("b", lgAttr({}), [h("span", { class: "hw-n" }, [ME.name || ""]), ME.emp ? h("span", { class: "hw-e" }, ["　" + ME.emp]) : null, dev ? h("span", { class: "hw-d" }, ["　（開發者）"]) : null]) : null, h("span", { class: "idle" }, [""]), h("span", { class: "idle short", "aria-hidden": "true" }, [""])]),
-    IS_DEV ? h("div", { class: "pm-row" }, [
+    IS_DEV || ME.cd ? h("div", { class: "pm-row" }, [
       lb("✏️", "編輯", function () { showTab("edit"); }),
       lb("👥", "管理", function () { showTab("admin"); }, "", true)
     ]) : null,
-    h("div", { class: "pm-row" }, [typeof kbBtn === "function" ? kbBtn("hbtn") : null, pkCan() ? lb("👆", "Passkey", function () { pkOffer(true); }) : null, lb("", "登出", function () { logout("out"); })])
+    h("div", { class: "pm-row" }, [typeof kbBtn === "function" ? kbBtn("hbtn") : null, lb("", "登出", function () { logout("out"); })])
   ]);
 }
 function pgTool(pg, c, atHome, ta, pwb) {
@@ -25167,10 +24897,9 @@ function buildAdminPane() {
   pane.appendChild(h("section", { class: "card adm", id: "ppSec" }, [h("h2", {}, ["① 人員（員工名單＋核可）"]), h("div", { id: "rsBox" }, [h("div", { class: "muted" }, ["載入中…"])]), h("div", { id: "userBox" }, [h("div", { class: "muted" }, ["載入中…"])])]));   // 第 80 批：「誰可以看」「員工名單」合成一區
   pane.appendChild(h("section", { class: "card adm", style: "margin-top:16px" }, [h("h2", {}, ["② 保密設定"]), h("div", { id: "cfgBox" })]));
   pane.appendChild(h("section", { class: "card adm", style: "margin-top:16px" }, [h("h2", {}, ["③ 看過紀錄（最新的在最上面）"]), h("div", { id: "logBox" }, [h("div", { class: "muted" }, ["載入中…"])])]));
-  pane.appendChild(h("section", { class: "card adm", style: "margin-top:16px" }, [h("h2", {}, ["④ 🔒 我的裝置（開發者網頁綁定的）"]), h("div", { id: "devBox" }, [h("div", { class: "muted" }, ["載入中…"])])]));
-  pane.appendChild(h("section", { class: "card adm", style: "margin-top:16px", id: "pcSec", hidden: true }, [h("h2", {}, ["⑤ 🖥 電腦登入用的 cfg.js（要換一次）"]), h("div", { id: "pcBox" })]));
-  pane.appendChild(h("section", { class: "card adm", style: "margin-top:16px" }, [h("h2", {}, ["⑥ 📤 匯出給 Copilot（SharePoint 用）"]), h("div", { id: "exBox" })]));
-  pane.appendChild(h("section", { class: "card adm", style: "margin-top:16px", id: "abSec" }, [h("h2", {}, ["⑦ 🛡 不正常的存取"]), h("div", { id: "abBox" }, [h("div", { class: "muted" }, ["載入中…"])])]));
+  pane.appendChild(h("section", { class: "card adm", style: "margin-top:16px", id: "pcSec", hidden: true }, [h("h2", {}, ["④ 🖥 登入用的 cfg.js（要換一次）"]), h("div", { id: "pcBox" })]));
+  pane.appendChild(h("section", { class: "card adm", style: "margin-top:16px" }, [h("h2", {}, ["⑤ 📤 匯出給 Copilot（SharePoint 用）"]), h("div", { id: "exBox" })]));
+  pane.appendChild(h("section", { class: "card adm", style: "margin-top:16px", id: "abSec" }, [h("h2", {}, ["⑥ 🛡 不正常的存取"]), h("div", { id: "abBox" }, [h("div", { class: "muted" }, ["載入中…"])])]));
 }
 function pcLinkBase() { return location.origin + location.pathname; }
 function pcShow(on) { var sec = $("#pcSec"); if (sec) sec.hidden = !on; }
@@ -25205,7 +24934,7 @@ function pcDraw(box, r, blob, blob7, xx) {
   var ckm = h("span", { class: "hint", id: "pcckm", role: "status", "aria-live": "polite" }, [""]);
   var ck = btn("🔄 檢查 GitHub 上的 cfg.js", function () { pcCheck(true); }, "sm pcck");
   var hd = btn("🙈 這段先收起來（30 天）", function () { try { localStorage.setItem("yz_pc_hide", String(Date.now())); } catch (e) {  } pcShow(false); toast("收起來了：這台 30 天內不再出現（cfg.js 換好了本來就會自己消失）"); }, "sm pchide");
-  var st = h("p", { class: "pcst warn", id: "pcst" }, ["⏳ 要換一次 cfg.js：按「⬇️ 下載 cfg.js」，傳到 GitHub（跟手冊網頁 hb.html 或 index.html 放同一層，同名的蓋掉），1～2 分鐘後按「🔄 檢查」。換好以前，同事在 LINE「🔗 外部連結」拿到的驗證碼比較長（照樣能用）；換好以後變短，這一段就不再出現。"]);
+  var st = h("p", { class: "pcst warn", id: "pcst" }, ["⏳ 要換一次 cfg.js：按「⬇️ 下載 cfg.js」，傳到 GitHub（跟手冊網頁 hb.html 或 index.html 放同一層，同名的蓋掉），1～2 分鐘後按「🔄 檢查」。換好以後，這一段就不再出現。"]);
   box.appendChild(st);
   box.appendChild(h("div", { class: "pcurlrow" }, [dl, ck, hd, ckm]));
   var pcCheck = function (say) {
@@ -25214,11 +24943,11 @@ function pcDraw(box, r, blob, blob7, xx) {
       ck.disabled = false;
       var none = good === "none"; if (none) good = false;
       hd.hidden = none;
-      st.textContent = none ? "❌ 網站上還沒有 cfg.js：同事在電腦用驗證碼登入現在完全不能用。按「⬇️ 下載 cfg.js」，傳到 GitHub（跟手冊網頁 index.html 或 hb.html 放同一層），1～2 分鐘後按「🔄 檢查」，看到 ✅ 就好了（之後這一段不再出現）。" : "⏳ 要換一次 cfg.js：按「⬇️ 下載 cfg.js」，傳到 GitHub（跟手冊網頁 hb.html 或 index.html 放同一層，同名的蓋掉），1～2 分鐘後按「🔄 檢查」。換好以前，同事在 LINE「🔗 外部連結」拿到的驗證碼比較長（照樣能用）；換好以後變短，這一段就不再出現。";
+      st.textContent = none ? "❌ 網站上還沒有 cfg.js：現在不能登入。按「⬇️ 下載 cfg.js」，傳到 GitHub（跟手冊網頁 index.html 或 hb.html 放同一層），1～2 分鐘後按「🔄 檢查」，看到 ✅ 就好了（之後這一段不再出現）。" : "⏳ 要換一次 cfg.js：按「⬇️ 下載 cfg.js」，傳到 GitHub（跟手冊網頁 hb.html 或 index.html 放同一層，同名的蓋掉），1～2 分鐘後按「🔄 檢查」。換好以後，這一段就不再出現。";
       if (good === on7) { pcShow(!good && (none || !pcHidden())); if (say) ckm.textContent = good ? "✅ GitHub 上的 cfg.js 是新的" : none ? "❌ 網站上還是沒有 cfg.js（或還沒更新好）：確定傳上去了（檔名 cfg.js、跟 index.html 同一層），等 1～2 分鐘再按一次。" : "❌ GitHub 上的還是舊的 cfg.js（或還沒更新好）：確定傳上去了，等 1～2 分鐘再按一次。"; return; }
       call("hbEntry", [good ? 1 : -1]).then(function (r2) {
         if (!adOk(r2)) return;
-        toast(good ? "✅ cfg.js 換好了：同事在 LINE 拿到的驗證碼從現在起變短了" : "⚠ GitHub 上的 cfg.js 不是現在這一份：同事拿到的驗證碼先改回長的（照樣能用），請照 ⑤ 換一次");
+        toast(good ? "✅ cfg.js 換好了" : "⚠ GitHub 上的 cfg.js 不是現在這一份，請照 ④ 換一次");
         drawPcLink();
       }, function (e) { ckm.textContent = "❌ " + e.message; });
     });
@@ -25252,7 +24981,7 @@ function drawAbn() {
     note.innerHTML = ""; note.hidden = !nf;
     if (nf) {
       note.appendChild(h("span", {}, ["🛡 不正常的存取：", h("b", {}, ["有 " + nf + " 筆新的"]), ""]));
-      note.appendChild(btn("到 ⑦ 看", function () { var sec = $("#abSec"); if (sec) try { sec.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e) { sec.scrollIntoView(); } }, "sm"));
+      note.appendChild(btn("到 ⑥ 看", function () { var sec = $("#abSec"); if (sec) try { sec.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e) { sec.scrollIntoView(); } }, "sm"));
     }
   }
   var z = r.zq;
@@ -25570,13 +25299,13 @@ function adDev(u, on, el) {
   };
   if (on) modal({ title: "把" + who + "設為開發者？", lines: [
     "開發者可以：核可、撤銷同事，改手冊內容，匯入員工名單（有個人資料），改設定，用 AI 出題。請只給信得過的同事。",
-    "他的 LINE 會收到通知；要用開發者網頁，他在「藥戰手冊」打「開發者網頁」，再綁定自己的裝置。",
+    "他的 LINE 會收到通知。他打員工編號＋姓名登入手冊，就會多「✏️ 編輯」。",
     "只管藥戰手冊：補藥神器的開發者不會變。其他開發者也會收到一則通知。",
     AD.cards ? "之後有人申請（對不上員工名單），他的 LINE 也會收到審核卡；不要的話，在他那一列按「📩 收審核卡」改成不收。" : ""
   ].filter(Boolean), buttons: [{ label: "不要", cls: "sm" }, { label: "👑 設為開發者", cls: "sm pri", fn: go }] });
   else modal({ title: "取消" + who + "的開發者？", lines: [
     "取消以後他還是「已核可」，一樣看得到手冊；要讓他看不到，再按「撤銷」。",
-    "他的開發者網頁連結馬上停用，也不會再收到審核卡。他的 LINE 會收到通知。"
+    "他馬上不能編輯，也不會再收到審核卡。他的 LINE 會收到通知。"
   ], buttons: [{ label: "不要", cls: "sm" }, { label: "取消開發者", cls: "sm bad", fn: go }] });
 }
 function adClear() {
@@ -25599,7 +25328,6 @@ function adClear() {
   } }] });
 }
 function devLoad() {
-  call("hbDevices", [DEVLAB]).then(function (r) { if (!adOk(r)) return; AD.dv = r; drawDevices(); }, function (e) { var b = $("#devBox"); if (b) b.textContent = "❌ " + e.message; });
 }
 function drawDevices() {
   var box = $("#devBox"); if (!box) return; box.innerHTML = "";
@@ -25664,7 +25392,6 @@ function drawSettings() {
   }
   function row(k, title, desc) { box.appendChild(settingRow(title, desc, tog(c[k] !== false, function (v, el) { var p = {}; p[k] = v; if (k === "empReview" && !v) { modal({ title: "關掉「員工編號＋核可」？", lines: ["關掉以後，只要加了「藥戰手冊」LINE 帳號的人（不用申請、不用核可）都看得到藥戰手冊。保密會大幅降低。"], buttons: [{ label: "不要", cls: "sm" }, { label: "關掉", cls: "sm bad", fn: function () { save(p, el); } }] }); return; } save(p, el); }, title))); }
   row("empReview", "需要員工編號＋核可", "員工編號＋姓名對得上員工名單的自動核可，對不上的你來核可。關掉＝加了藥戰手冊 LINE 帳號的人都看得到（不建議）");
-  box.appendChild(settingRow("網頁每次登入都要打員工編號＋姓名", "關著（預設）＝只有第一次（申請）時打，之後登入只要代號＋驗證碼。打開＝每次登入都要打，而且要跟名單上的一樣", tog(!!c.idEvery, function (v, el) { save({ idEvery: v }, el); }, "網頁每次登入都要打員工編號＋姓名")));
   row("showAll", "還沒核可的人也看得到申請的說明", "開著：沒核可的人跟藥戰手冊帳號說話，會收到申請的說明（直接打員工編號＋姓名）；補藥神器下面那排大家都有「📘 藥戰手冊」（加入的按鈕）。關掉：沒核可的人只看到「限核可的同仁使用」（打「手冊申請」才有說明）；補藥神器那排只有核可的人看得到 📘");
   var idle = h("input", { class: "in", type: "number", min: "5", max: "240", value: String(c.idle || 30), style: "width:80px", "aria-label": "閒置幾分鐘自動退出" });
   idle.onchange = function () { var v = Math.max(5, Math.min(240, parseInt(idle.value, 10) || 30)); idle.value = String(v); save({ idle: v }, idle); };
