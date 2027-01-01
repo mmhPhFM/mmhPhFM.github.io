@@ -6223,8 +6223,6 @@ function loginWhy(why, r, pc) {
   var again = "重新登入";
   if (why === "idle") return "閒置超過 " + Math.round(IDLE_MS / 6e4) + " 分鐘，已自動登出，手冊內容已經從畫面上拿掉。要再看：" + again + "。";
   if (why === "out") return "已登出，手冊內容已經從畫面上拿掉。";
-  if (why === "expired") return "太久沒動作，這一台的登入過期了：" + again + "。";
-  if (why === "bad") return "這條連結用過了、或已經過期。打員工編號＋姓名登入。";
   if (why === "again") return (r && r.err) || "太久沒完成：" + again + "。";
   if (why === "forgot") return "✅ 這台電腦已經忘記你了。";
   return "";
