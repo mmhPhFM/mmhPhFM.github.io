@@ -6225,7 +6225,6 @@ function loginWhy(why, r, pc) {
   if (why === "out") return "已登出，手冊內容已經從畫面上拿掉。";
   if (why === "expired") return "太久沒動作，這一台的登入過期了：" + again + "。";
   if (why === "bad") return "這條連結用過了、或已經過期。打員工編號＋姓名登入。";
-  if (why === "tok") return "這台記住的登入過期了：重新登入。";
   if (why === "again") return (r && r.err) || "太久沒完成：" + again + "。";
   if (why === "forgot") return "✅ 這台電腦已經忘記你了。";
   return "";
@@ -6546,7 +6545,7 @@ function onBoot(r) {
   if (st === "closed") { scrMsg("藥戰手冊還沒開放", ["請等開發者通知。"]); return; }
   if (st === "setup") { scrMsg("藥戰手冊還沒接上", ["在藥戰手冊的 Apps Script 編輯器，選 yzMoveIn → 執行一次（從補藥神器搬過來）。", "好了以後重新整理這一頁。"], [reloadBtn()]); return; }
   if (st !== "wait" && typeof awSave === "function") awSave("");
-  if (st === "need") { scrId(r); return; }
+  if (st === "need") { if (r.need === "every") scrLogin("", r); else scrId(r); return; }
   if (st === "wait") { scrWait(r); return; }
   if (st === "no") { scrMsg("沒有通過審核", ["看不到藥戰手冊的內容。有疑問請找開發者。"]); return; }
   if (st === "off") { scrMsg("權限已經撤銷", ["你的藥戰手冊權限已經被撤銷，看不到內容了。有疑問請找開發者。"]); return; }
